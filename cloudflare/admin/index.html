@@ -23,6 +23,7 @@
     :focus-visible { outline: 3px solid light-dark(#07568c, #ffd095); outline-offset: 3px; }
     #login { max-width: 520px; padding: 24px; border: 1px solid #8391a0; border-radius: 12px; margin-top: 24px; }
     #login button { margin-top: 16px; }
+    #change-password { max-width: 520px; }
     .toolbar, #filters { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
     .toolbar { justify-content: space-between; align-items: center; }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
@@ -60,6 +61,17 @@
       <p>นับตามจำนวนครั้งที่ส่ง คนเดิมทำซ้ำนับเพิ่ม</p>
       <button id="logout" type="button" class="secondary">ออกจากระบบ</button>
     </div>
+    <details id="password-settings">
+      <summary>เปลี่ยนรหัสผู้ดูแล</summary>
+      <form id="change-password">
+        <p class="muted">ใช้ภาษาอังกฤษ ตัวเลข หรือสัญลักษณ์ 12–128 ตัว ไม่มีช่องว่าง เมื่อเปลี่ยนแล้วทุกคนต้องใช้รหัสใหม่</p>
+        <label for="current-password">รหัสเดิม <input id="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <label for="new-password">รหัสใหม่ <input id="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128" pattern="[\x21-\x7e]{12,128}"></label>
+        <label for="confirm-password">ยืนยันรหัสใหม่ <input id="confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+        <p><button id="save-password" type="submit">บันทึกรหัสใหม่</button></p>
+        <p id="password-status" role="status" aria-live="polite"></p>
+      </form>
+    </details>
     <form id="filters">
       <label for="from">ตั้งแต่วันที่ <input id="from" type="date"></label>
       <label for="to">ถึงวันที่ <input id="to" type="date"></label>

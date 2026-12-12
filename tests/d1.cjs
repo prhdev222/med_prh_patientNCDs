@@ -13,6 +13,7 @@ const root = path.resolve(__dirname, '..');
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0001_quiz.sql'), 'utf8'));
   sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0002_admin.sql'), 'utf8'));
+  sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0003_admin_password.sql'), 'utf8'));
   const db = {
     prepare(sql) {
       return { values: [], bind(...values) { this.values = values; return this; },
@@ -131,9 +132,34 @@ const root = path.resolve(__dirname, '..');
   assert.ok(csv.includes('"\'=HYPERLINK(""https://example.com"",""x"")"'), 'Neutralize spreadsheet formulas in exported names');
   assert.ok(csv.includes('"วัด ""ทดสอบ"", กรุงเทพ"'));
   assert.ok(csv.includes('"ข้อ 10"'));
-  const tooMany = { ...adminEnv, DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: Array(10001).fill({}) }) }) }) } };
+  const tooMany = { ...adminEnv, DB: { ...db, prepare: sql => sql.startsWith('SELECT created_at,') ? ({ bind: () => ({ all: async () => ({ results: Array(10001).fill({}) }) }) }) : db.prepare(sql) } };
   assert.equal((await admin('', adminToken, '/api/admin/export', tooMany)).status, 413, 'Exports must not silently truncate');
   assert.equal((await admin('', adminToken, '/api/admin/report', { ADMIN_TOKEN: adminToken })).status, 503);
+  const changedPassword = 'New-Admin-Password-123!';
+  const change = (body, token = adminToken, origin = 'https://ncd-prh-quiz.pages.dev') => worker.fetch(new Request('https://ncd-prh-quiz.pages.dev/api/admin/password', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, Origin: origin }, body: JSON.stringify(body),
+  }), adminEnv);
+  const changeBody = { currentPassword: adminToken, newPassword: changedPassword, confirmPassword: changedPassword };
+  assert.equal((await change(changeBody, '')).status, 401);
+  assert.equal((await change(changeBody, adminToken, 'https://untrusted.example')).status, 403);
+  for (const body of [null, { ...changeBody, currentPassword: 'wrong' }, { ...changeBody, newPassword: 'short', confirmPassword: 'short' }, { ...changeBody, newPassword: 'รหัสภาษาไทยใหม่', confirmPassword: 'รหัสภาษาไทยใหม่' }, { ...changeBody, newPassword: 'with spaces 1234', confirmPassword: 'with spaces 1234' }, { ...changeBody, confirmPassword: 'different' }, { currentPassword: adminToken, newPassword: adminToken, confirmPassword: adminToken }]) assert.equal((await change(body)).status, 400);
+  assert.equal(sqlite.prepare('SELECT count(*) AS count FROM admin_credentials').get().count, 0, 'Invalid changes must not alter credentials');
+  assert.equal((await change({ ...changeBody, extra: 'x'.repeat(3000) })).status, 413);
+  assert.equal((await change(changeBody)).status, 200);
+  const storedPassword = sqlite.prepare('SELECT * FROM admin_credentials').get();
+  assert.equal(storedPassword.password_hash.length, 64);
+  assert.equal(storedPassword.salt.length, 32);
+  assert.ok(!JSON.stringify(storedPassword).includes(changedPassword));
+  assert.equal((await admin()).status, 401, 'The previous password must stop working immediately');
+  assert.equal((await admin('', changedPassword)).status, 200);
+  assert.equal((await change(changeBody)).status, 401, 'A tab using old credentials must not change the password again');
+  assert.equal((await change({ currentPassword: changedPassword, newPassword: adminToken, confirmPassword: adminToken }, changedPassword)).status, 200, 'Changing an existing stored password must also work');
+  assert.equal((await admin('', changedPassword)).status, 401);
+  assert.equal((await admin()).status, 200);
+  for (let i = 0; i < 10; i++) assert.equal((await admin('', 'wrong-password-123456789')).status, 401);
+  assert.equal((await admin()).status, 429, 'Repeated failed guesses must be throttled');
+  sqlite.exec('UPDATE admin_auth_failures SET window_start = window_start - 601');
+  assert.equal((await admin()).status, 200, 'Access resumes after the lockout window');
   sqlite.close();
   console.log('PASS: SQLite writes, validation, scoring, retries, admin authentication, Thailand date filters, pagination, protected statistics, and Excel-safe CSV exports.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

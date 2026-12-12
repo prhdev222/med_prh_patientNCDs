@@ -2,7 +2,7 @@
   const get = id => document.getElementById(id);
   const status = get('status');
   let token = '', page = 1, totalPages = 1, applied = { from: '', to: '' };
-  let reportRequest = null, exportRequest = null;
+  let reportRequest = null, exportRequest = null, passwordRequest = null;
   const number = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 });
   const date = new Intl.DateTimeFormat('th-TH', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
 
@@ -10,10 +10,14 @@
     token = '';
     reportRequest?.abort();
     exportRequest?.abort();
+    passwordRequest?.abort();
     get('dashboard').hidden = true;
     get('login').hidden = false;
     get('login').reset();
     get('filters').reset();
+    get('change-password').reset();
+    get('password-settings').open = false;
+    get('password-status').textContent = '';
     for (const id of ['rows', 'levels', 'range', 'page-number', 'count', 'average', 'maximum', 'minimum']) get(id).replaceChildren();
     get('sign-in').disabled = false;
     status.textContent = message;
@@ -21,7 +25,7 @@
   }
 
   function busy(value) {
-    for (const id of ['sign-in', 'search', 'reset-filters', 'download', 'previous', 'next']) get(id).disabled = value;
+    for (const id of ['sign-in', 'search', 'reset-filters', 'download', 'previous', 'next', 'save-password']) get(id).disabled = value;
     if (!value) { get('previous').disabled = page <= 1; get('next').disabled = page >= totalPages; }
   }
 
@@ -101,6 +105,33 @@
   get('previous').addEventListener('click', () => loadReport(page - 1));
   get('next').addEventListener('click', () => loadReport(page + 1));
   get('logout').addEventListener('click', () => logout());
+  get('change-password').addEventListener('submit', async event => {
+    event.preventDefault();
+    const body = { currentPassword: get('current-password').value, newPassword: get('new-password').value, confirmPassword: get('confirm-password').value };
+    const message = get('password-status');
+    if (body.newPassword !== body.confirmPassword) { message.textContent = 'รหัสใหม่และการยืนยันไม่ตรงกัน'; return; }
+    const controller = new AbortController();
+    passwordRequest = controller;
+    const session = token;
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    busy(true);
+    get('change-password').querySelectorAll('input').forEach(input => { input.disabled = true; });
+    message.textContent = 'กำลังเปลี่ยนรหัส…';
+    try {
+      const response = await fetch('/api/admin/password', { method: 'POST', headers: { Authorization: 'Bearer ' + session, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal, cache: 'no-store' });
+      const data = await response.json();
+      if (session !== token) return;
+      if (response.status === 401) { logout(data.error); return; }
+      if (!response.ok || !data.ok) { message.textContent = data.error || 'เปลี่ยนรหัสไม่สำเร็จ'; return; }
+      logout('เปลี่ยนรหัสผู้ดูแลแล้ว กรุณาเข้าสู่ระบบด้วยรหัสใหม่ รหัสเดิมใช้ไม่ได้แล้ว');
+    } catch (_) {
+      if (session === token) message.textContent = 'ยังยืนยันการเปลี่ยนรหัสไม่ได้ กรุณาลองเข้าสู่ระบบด้วยรหัสใหม่ก่อนกดบันทึกซ้ำ';
+    } finally {
+      clearTimeout(timeout);
+      get('change-password').querySelectorAll('input').forEach(input => { input.disabled = false; });
+      if (passwordRequest === controller) busy(false);
+    }
+  });
   get('download').addEventListener('click', async () => {
     const controller = new AbortController();
     exportRequest = controller;
