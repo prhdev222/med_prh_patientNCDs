@@ -1,0 +1,124 @@
+:root {
+    color-scheme: light;
+    --reading-bg: #fff;
+    --reading-fg: #263445;
+    --reading-border: #c6cdd6;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --reading-bg: #202c3c;
+    --reading-fg: #edf2f7;
+    --reading-border: #64748b;
+}
+
+.reading-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 1rem;
+    padding: 12px;
+    border: 1px solid var(--reading-border);
+    border-radius: 12px;
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+}
+
+.reading-controls button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--reading-border);
+    border-radius: 8px;
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    font: inherit;
+    cursor: pointer;
+}
+
+.reading-controls button:disabled { opacity: .45; cursor: default; }
+.reading-controls button[aria-pressed="true"] { border: 2px solid #ffad75; }
+#text-size { min-width: 4ch; text-align: center; }
+:focus-visible { outline: 3px solid #0879bd; outline-offset: 3px; }
+[data-theme="dark"] :focus-visible { outline-color: #ffd095; }
+button, input, select, .external-link { min-height: 44px; }
+input, select { font-size: 1rem !important; max-width: 100%; }
+.container, .container * { min-width: 0; }
+.container { overflow-wrap: anywhere; }
+.content-section ul, .content-section ol { padding-inline-start: 1.4em; }
+.blood-sugar-table { overflow-x: auto; }
+.blood-sugar-table table { width: 100%; }
+
+[data-theme="dark"] body { background: #121b28; color: var(--reading-fg); }
+[data-theme="dark"] :is(.content-section, .nav-tabs, .diagnosis-card,
+    .video-item, .link-item, .app-item, .formula-details li, .exercise-item,
+    .symptom-item, .cause-item, .result, .food-item, .target-value, .plate,
+    .blood-sugar-table) {
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    box-shadow: none;
+}
+[data-theme="dark"] :is(.disease-card, .info-box, .warning-box, .dhamma-quote,
+    .formula-card, .formula-summary, .risk-item, .sub-risk-item, .explanation-card,
+    .calculator, .tip-card, .exercise-section) {
+    background: #29394b;
+    color: var(--reading-fg);
+    box-shadow: none;
+}
+[data-theme="dark"] :is(.header, .footer, .comparison-item, .conclusion-box) {
+    background: #28344d;
+    color: var(--reading-fg);
+    box-shadow: none;
+}
+[data-theme="dark"] .content-section :is(h3, h4, h5, p, .food-name, .risk-condition) {
+    color: inherit;
+}
+[data-theme="dark"] :is(.video-description, .food-category, .link-item p, .app-item p) {
+    color: #c2cfdf;
+}
+[data-theme="dark"] :is(.comparison-text, .target-value, .formula-summary strong) {
+    color: #ffb780 !important;
+}
+[data-theme="dark"] .food-calories { color: #ffb4b4; }
+[data-theme="dark"] a:not([style]):not(.external-link) { color: #a6d5ff; }
+[data-theme="dark"] .blood-sugar-table th { background: #384767; }
+[data-theme="dark"] .blood-sugar-table tr:nth-child(even) { background: #29394b; }
+[data-theme="dark"] .blood-sugar-table tr:hover { background: #374b61; }
+[data-theme="dark"] :is(input, select) {
+    background: #121b28;
+    color: var(--reading-fg);
+    border-color: var(--reading-border) !important;
+}
+[data-theme="dark"] input::placeholder { color: #b4c0cf; }
+/* Calculator results and search headings also contain inline colors. */
+[data-theme="dark"] .content-section [style*="background: #"] {
+    background: #29394b !important;
+    color: var(--reading-fg) !important;
+}
+[data-theme="dark"] .content-section [style*="color: #2c3e50"] { color: var(--reading-fg) !important; }
+[data-theme="dark"] .content-section :is([style*="color: red"], [style*="color: #e74c3c"]) { color: #ffb4b4 !important; }
+[data-theme="dark"] .content-section [style*="color: #27ae60"] { color: #8ee2b0 !important; }
+[data-theme="dark"] .content-section [style*="color: green"] { color: #8ee2b0 !important; }
+[data-theme="dark"] .content-section [style*="color: blue"] { color: #a6d5ff !important; }
+[data-theme="dark"] .content-section [style*="color: orange"] { color: #ffca80 !important; }
+
+@media (max-width: 768px) {
+    .nav-tab { white-space: normal; overflow: visible; flex-shrink: 0; }
+    .nav-tabs.show { max-height: none; overflow: visible; }
+    .mobile-menu-toggle { letter-spacing: normal; }
+    .app-grid { grid-template-columns: minmax(0, 1fr); }
+    .formula-card, .diagnosis-card, .exercise-section, .dhamma-quote,
+    .explanation-card, .conclusion-box, .comparison-item, .calculator,
+    .info-box, .warning-box, .disease-card, .result { padding: 12px; }
+    .food-item { flex-wrap: wrap; gap: .5rem; }
+    .plate-container, .plate { width: 100%; height: auto; min-height: 180px; }
+    .formula-visual { width: 100%; }
+    .calculator button { margin-inline: 0; width: 100%; }
+    .video-container { height: auto; aspect-ratio: 16 / 9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .container * { animation: none !important; transition: none !important; }
+}
