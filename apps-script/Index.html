@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base target="_top">
+  <title>แบบทดสอบ NCDs 10 ข้อ</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: light-dark(#f7f4ef, #17202c); color: light-dark(#263445, #edf2f7); }
+    main { max-width: 760px; padding: 20px 14px 48px; margin: auto; overflow-wrap: anywhere; }
+    h1 { font-size: 1.6rem; }
+    fieldset, #result { min-width: 0; margin: 20px 0; padding: 16px; border: 1px solid light-dark(#b6bfc9, #6c7c91); border-radius: 12px; }
+    legend { font-weight: 700; padding: 0 6px; }
+    label { display: flex; align-items: start; gap: 10px; padding: 10px 6px; min-height: 44px; cursor: pointer; }
+    input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; margin-top: 5px; accent-color: #b65e13; }
+    .participant label { display: block; padding-inline: 0; }
+    .participant input { width: 100%; min-height: 44px; padding: 10px; border: 1px solid light-dark(#b6bfc9, #6c7c91); border-radius: 8px; background: light-dark(#fff, #202c3c); color: inherit; font: inherit; }
+    button { min-height: 48px; padding: 10px 20px; border: 0; border-radius: 10px; background: #a64c08; color: white; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    a { color: light-dark(#07568c, #a6d5ff); }
+    :focus-visible { outline: 3px solid light-dark(#07568c, #ffd095); outline-offset: 3px; }
+    #status { white-space: pre-line; }
+    #result li { margin-bottom: 20px; }
+    #result h2 { font-size: 1.4rem; }
+    .preview { padding: 12px; border: 2px solid #b65e13; border-radius: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ปุจฉาวิสัชนา · แบบทดสอบ NCDs</h1>
+  <p>เลือกคำตอบที่ถูกต้องที่สุด ข้อละ 1 คำตอบ รวม 10 ข้อ</p>
+  <details>
+    <summary>เกณฑ์แปลผลคะแนนความรู้</summary>
+    <p>9–10 คะแนน: ดีเยี่ยม · 7–8 คะแนน: ดี · 5–6 คะแนน: พอใช้ · 0–4 คะแนน: ควรทบทวน</p>
+  </details>
+  <p id="storage-note">เมื่อกดส่ง ระบบจะบันทึกวันเวลา อายุ ชื่อวัด คำตอบ และคะแนนลง Google Sheet ของผู้จัดทำ เพื่อสรุปผลการเรียนรู้ โดยไม่เก็บชื่อบุคคลหรืออีเมล คนเดิมทำซ้ำจะนับเป็นการส่งอีกครั้ง</p>
+  <form id="quiz-form">
+    <fieldset class="participant">
+      <legend>ข้อมูลผู้ทำแบบทดสอบ</legend>
+      <label for="age">อายุ (ปี)</label>
+      <input type="number" id="age" name="age" min="1" max="120" step="1" inputmode="numeric" required>
+      <label for="temple">ชื่อวัดที่สังกัด</label>
+      <input type="text" id="temple" name="temple" maxlength="120" placeholder="เช่น วัดเทพลีลา" required>
+    </fieldset>
+    <div id="questions"></div>
+    <button type="submit" id="submit">ส่งคำตอบและดูคะแนน</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="result" aria-labelledby="result-title" hidden></section>
+  <p><a href="https://prhdev222.github.io/med_prh_patientNCDs/">กลับไปอ่านความรู้ NCDs</a></p>
+  <p>ข้อมูลประกอบข้อ 3 และ 4:
+    <a href="https://diabetes.org/food-nutrition/reading-food-labels/fruit">ADA: การเลือกผลไม้สำหรับผู้เป็นเบาหวาน</a> ·
+    <a href="https://happyworkplace.thaihealth.or.th/eval_tool/ee2bffe6-aff2-47ce-92de-a9078a18a2d2">สสส.: คัดกรองภาวะอ้วนลงพุง</a>
+  </p>
+  <p>ข้อมูลประกอบข้อ 7 และ 9:
+    <a href="https://www.who.int/news-room/fact-sheets/detail/hypertension">WHO: ความดันโลหิตสูง</a> ·
+    <a href="https://www.niddk.nih.gov/health-information/diabetes/overview/managing-diabetes">NIDDK: การดูแลเบาหวาน</a>
+  </p>
+</main>
+<script>
+  const quiz = <?!= quizJson ?>;
+  const form = document.getElementById('quiz-form');
+  const submit = document.getElementById('submit');
+  const status = document.getElementById('status');
+  let pending = null;
+
+  quiz.questions.forEach((question, index) => {
+    const fieldset = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = `${index + 1}. ${question.question}`;
+    fieldset.append(legend);
+    question.choices.forEach((choice, answer) => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `q${index}`;
+      input.value = answer;
+      input.required = true;
+      const text = document.createElement('span');
+      text.textContent = `${'ABCD'[answer]}. ${choice}`;
+      label.append(input, text);
+      fieldset.append(label);
+    });
+    document.getElementById('questions').append(fieldset);
+  });
+
+  function showResult(result) {
+    status.textContent = 'บันทึกคำตอบลง Google Sheet แล้ว';
+    const section = document.getElementById('result');
+    const heading = document.createElement('h2');
+    heading.id = 'result-title';
+    heading.tabIndex = -1;
+    heading.textContent = `ได้ ${result.score} / ${result.total} คะแนน · ${result.level}`;
+    const list = document.createElement('ol');
+    result.details.forEach(detail => {
+      const item = document.createElement('li');
+      for (const text of [detail.question, `${detail.correct ? 'ถูก' : 'ผิด'} · คำตอบของคุณ: ${detail.selected}`, `เฉลย: ${detail.answer}`, detail.explanation]) {
+        const p = document.createElement('p');
+        p.textContent = text;
+        item.append(p);
+      }
+      list.append(item);
+    });
+    section.replaceChildren(heading, list);
+    section.hidden = false;
+    form.hidden = true;
+    heading.focus();
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    if (!pending) {
+      const values = new FormData(form);
+      pending = { version: quiz.version, id: crypto.randomUUID(), age: Number(values.get('age')), temple: values.get('temple').trim(), answers: quiz.questions.map((_, i) => Number(values.get(`q${i}`))) };
+      if (!pending.temple) {
+        pending = null;
+        status.textContent = 'กรุณากรอกชื่อวัด';
+        document.getElementById('temple').focus();
+        return;
+      }
+    }
+    form.querySelectorAll('input').forEach(input => { input.disabled = true; });
+    submit.disabled = true;
+    status.textContent = 'กำลังบันทึกคำตอบ…';
+    google.script.run.withSuccessHandler(showResult).withFailureHandler(() => {
+      status.textContent = 'ยังยืนยันการบันทึกไม่ได้ กรุณากดส่งอีกครั้ง ระบบจะไม่เพิ่มแถวซ้ำสำหรับการส่งครั้งนี้';
+      submit.disabled = false;
+    }).submitQuiz(pending);
+  });
+</script>
+</body>
+</html>

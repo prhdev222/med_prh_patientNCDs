@@ -12,13 +12,26 @@
     --reading-border: #64748b;
 }
 
+.reading-settings { margin-bottom: 1rem; }
+.reading-settings summary {
+    width: fit-content;
+    margin-inline-start: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--reading-border);
+    border-radius: 8px;
+    background: var(--reading-bg);
+    color: var(--reading-fg);
+    cursor: pointer;
+}
+
 .reading-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    margin: 0 0 1rem;
+    margin: 8px 0 0;
     padding: 12px;
     border: 1px solid var(--reading-border);
     border-radius: 12px;

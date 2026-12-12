@@ -11,6 +11,16 @@ const puppeteer = require('puppeteer-core');
     });
     try {
         const page = await browser.newPage();
+        async function openReadingSettings() {
+            assert.equal(await page.$eval('.reading-settings', el => el.open), false);
+            assert.equal(await page.$eval('#theme-toggle', el => el.checkVisibility()), false);
+            await page.focus('.reading-settings summary');
+            await page.keyboard.press('Enter');
+            assert.equal(await page.$eval('#theme-toggle', el => el.checkVisibility()), true);
+            await page.click('.reading-settings summary');
+            assert.equal(await page.$eval('#theme-toggle', el => el.checkVisibility()), false);
+            await page.click('.reading-settings summary');
+        }
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.setRequestInterception(true);
@@ -19,8 +29,61 @@ const puppeteer = require('puppeteer-core');
         const url = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
         await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-motion', value: 'reduce' }]);
         await page.goto(url);
+        assert.equal(await page.$eval('#assistant-launcher img', el => el.complete && el.naturalWidth > 0), true);
+        assert.equal(await page.$eval('#site-assistant', el => el.hidden), true);
+        await page.click('#assistant-launcher');
+        assert.equal(await page.$eval('.assistant-quiz-link', el => el.href), 'https://script.google.com/macros/s/AKfycbxHYMlFwvAA_iowKblI3qukhm9xeFmwrlZpuWlh-6SXETMsLMXEiC3r2BbLIq2sdMXZBQ/exec');
+        assert.equal(await page.$eval('.assistant-quiz-link', el => el.target), '_blank');
+        assert.equal(await page.$eval('.quiz-menu-link', el => el.href), await page.$eval('.assistant-quiz-link', el => el.href));
+        assert.equal(await page.$eval('#assistant-question', el => el === document.activeElement), true);
+        await page.type('#assistant-question', 'เบาหวานมีอาการอะไร');
+        await page.keyboard.press('Enter');
+        assert.ok(await page.$$eval('#assistant-answers article', els => els.length) > 0);
+        assert.match(await page.$eval('#assistant-answers article h3', el => el.textContent), /เบาหวาน/);
+        const excerpt = await page.$eval('#assistant-answers article blockquote', el => el.textContent);
+        assert.match(excerpt, /อาการ/);
+        assert.equal(await page.$$eval('.content-section', (els, text) => els.some(el => el.textContent.replace(/\s+/g, ' ').includes(text)), excerpt), true);
+        await page.click('#assistant-answers article button');
+        assert.equal(await page.$eval('#site-assistant', el => el.hidden), true);
+        assert.equal(await page.$eval('.content-section.active', el => el.id), 'diabetes');
+        assert.equal(await page.$eval('.nav-tab.active', el => el.textContent), 'โรคเบาหวาน');
+        assert.equal(await page.evaluate(() => document.activeElement.closest('.content-section').id), 'diabetes');
+        assert.equal(await page.evaluate(() => {
+            const bounds = document.activeElement.getBoundingClientRect();
+            return bounds.top < innerHeight && bounds.bottom > 0;
+        }), true);
+        await page.click('#assistant-launcher');
+        for (const topic of ['ความดัน', 'นับคาร์บ', 'BMI']) {
+            await page.click(`[data-assistant-query="${topic}"]`);
+            assert.ok(await page.$$eval('#assistant-answers article', els => els.length) > 0);
+        }
+        await page.$eval('#assistant-question', el => { el.value = ''; });
+        await page.type('#assistant-question', '<img src=x onerror=alert(1)>xyznotfound');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.$('#assistant-answers img'), null);
+        assert.match(await page.$eval('#assistant-answers', el => el.textContent), /ยังไม่พบข้อมูล/);
+        for (const width of [320, 375, 768, 1280]) {
+            await page.setViewport({ width, height: 600 });
+            await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
+            const fits = await page.$eval('#site-assistant', el => {
+                const bounds = el.getBoundingClientRect();
+                const form = document.getElementById('assistant-form').getBoundingClientRect();
+                return bounds.left >= 0 && bounds.top >= 0 && bounds.right <= innerWidth && bounds.bottom <= innerHeight && el.scrollWidth <= el.clientWidth && form.bottom <= innerHeight;
+            });
+            assert.equal(fits, true, `Assistant overflows at width ${width}`);
+        }
+        await page.setViewport({ width: 375, height: 800 });
+        await page.$eval('#assistant-question', el => { el.value = ''; });
+        await page.type('#assistant-question', 'เบาหวานมีอาการอะไร');
+        await page.keyboard.press('Enter');
+        await page.screenshot({ path: '/tmp/ncd-assistant.png' });
+        await page.focus('#assistant-question');
+        await page.keyboard.press('Escape');
+        assert.equal(await page.$eval('#assistant-launcher', el => el === document.activeElement), true);
+        await page.setViewport({ width: 1280, height: 850 });
         await page.evaluate(() => localStorage.clear());
         await page.reload();
+        await openReadingSettings();
         assert.equal(await page.$eval('html', el => el.dataset.theme), 'dark');
         await page.click('#theme-toggle');
         assert.equal(await page.$eval('html', el => el.dataset.theme), 'light');
@@ -29,6 +92,7 @@ const puppeteer = require('puppeteer-core');
         await page.click('#text-larger');
         assert.equal(await page.$eval('#text-larger', el => el.disabled), true);
         await page.reload();
+        await openReadingSettings();
         assert.equal(await page.$eval('#text-size', el => el.textContent), '150%');
         assert.equal(await page.$eval('html', el => el.dataset.theme), 'light');
 
@@ -83,6 +147,7 @@ const puppeteer = require('puppeteer-core');
             localStorage.setItem('ncd-theme', 'invalid');
         });
         await page.reload();
+        await openReadingSettings();
         assert.equal(await page.$eval('#text-size', el => el.textContent), '100%');
         assert.equal(await page.$eval('html', el => el.dataset.theme), 'light');
 
@@ -90,12 +155,13 @@ const puppeteer = require('puppeteer-core');
             Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage blocked'); } });
         });
         await page.reload();
+        await openReadingSettings();
         await page.click('#text-larger');
         await page.click('#theme-toggle');
         assert.equal(await page.$eval('#text-size', el => el.textContent), '125%');
         assert.equal(await page.$eval('html', el => el.dataset.theme), 'dark');
         assert.deepEqual(errors, []);
-        console.log('PASS: 240 responsive combinations, navigation, persistence, system theme, keyboard, blocked storage, BMI, food search, and book links.');
+        console.log('PASS: assistant search, source excerpts, navigation, keyboard, mobile layout, image, safe text rendering; collapsed settings, 240 responsive combinations, persistence, BMI, food search, and book links.');
     } finally {
         await browser.close();
     }
