@@ -4,15 +4,30 @@
     const pause = controls.querySelector('[data-speech-pause]');
     const stopButton = controls.querySelector('[data-speech-stop]');
     const status = controls.querySelector('[data-speech-status]');
+    const speedLabel = document.createElement('label');
+    speedLabel.textContent = 'ความเร็วอ่าน';
+    Object.assign(speedLabel.style, { display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' });
+    const speedSelect = document.createElement('select');
+    speedSelect.setAttribute('aria-label', 'ความเร็วอ่าน');
+    speedSelect.dataset.speechRate = '';
+    Object.assign(speedSelect.style, { font: 'inherit', minHeight: '44px', maxWidth: '100%' });
+    for (const [value, label] of [[.75, 'ช้า 0.75 เท่า'], [.9, 'สบาย 0.9 เท่า'], [1, 'ปกติ 1 เท่า'], [1.25, 'เร็ว 1.25 เท่า'], [1.5, 'เร็วมาก 1.5 เท่า']]) {
+        speedSelect.add(new Option(label, String(value), value === .9, value === .9));
+    }
+    speedLabel.append(speedSelect);
+    controls.insertBefore(speedLabel, status);
     const speech = window.speechSynthesis;
     let generation = 0;
     let current = null;
     let paused = false;
     let audio = null;
+    let rate = .9;
+    let replay = null;
 
     function stop(message = '') {
         generation++;
         current = null;
+        replay = null;
         paused = false;
         if (speech) speech.cancel();
         if (audio) {
@@ -39,7 +54,7 @@
                 if (token !== generation) return;
                 if (index === sources.length) { stop('อ่านจบแล้ว'); return; }
                 audio = new Audio(sources[index++]);
-                audio.playbackRate = .9;
+                audio.playbackRate = rate;
                 audio.onended = nextAudio;
                 audio.onerror = () => { if (token === generation) stop('เปิดเสียงไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วกดฟังอีกครั้ง'); };
                 audio.play().catch(() => { if (token === generation) stop('ยังเล่นเสียงไม่ได้ กรุณากดฟังอีกครั้ง'); });
@@ -89,21 +104,42 @@
                 stop('อ่านจบแล้ว');
                 return;
             }
-            current = new SpeechSynthesisUtterance(chunks[index++]);
+            current = new SpeechSynthesisUtterance(chunks[index]);
+            const utterance = current;
             current.lang = 'th-TH';
             current.voice = voice;
-            current.rate = .9;
-            current.onend = next;
+            current.rate = rate;
+            current.onend = () => {
+                if (current !== utterance || token !== generation) return;
+                index++;
+                next();
+            };
             current.onerror = () => {
-                if (token === generation) stop('อ่านเสียงไม่สำเร็จ กรุณากดอ่านอีกครั้ง หรือลองเปิดในเบราว์เซอร์อื่น');
+                if (current === utterance && token === generation) stop('อ่านเสียงไม่สำเร็จ กรุณากดอ่านอีกครั้ง หรือลองเปิดในเบราว์เซอร์อื่น');
             };
             speech.speak(current);
         }
         pause.disabled = false;
         stopButton.disabled = false;
         status.textContent = 'กำลังอ่านให้ฟัง';
+        replay = next;
         next();
     }
+
+    speedSelect.addEventListener('change', () => {
+        rate = Number(speedSelect.value);
+        if (audio) audio.playbackRate = rate;
+        else if (current && replay) {
+            // shortcut: native speed changes repeat this chunk; track word boundaries if exact resume is needed.
+            current.onend = null;
+            current.onerror = null;
+            current = null;
+            speech.cancel();
+            replay();
+            if (paused) speech.pause();
+            status.textContent = paused ? 'พักเสียงแล้ว' : 'เปลี่ยนความเร็วแล้ว เริ่มอ่านช่วงปัจจุบันอีกครั้ง';
+        }
+    });
 
     document.addEventListener('click', event => {
         const button = event.target.closest('[data-read-target]');
