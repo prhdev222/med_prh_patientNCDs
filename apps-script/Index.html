@@ -155,11 +155,11 @@
         return;
       }
     }
-    form.querySelectorAll('input, [data-read-target], [data-voice-answer]').forEach(input => { input.disabled = true; });
+    form.querySelectorAll('input, [data-read-target], [data-voice-answer], [data-voice-field]').forEach(input => { input.disabled = true; });
     submit.disabled = true;
     status.textContent = 'กำลังบันทึกคำตอบ…';
-    function failed() {
-      status.textContent = 'ยังยืนยันการบันทึกไม่ได้ กรุณากดส่งอีกครั้ง ระบบจะไม่เพิ่มแถวซ้ำสำหรับการส่งครั้งนี้';
+    function failed(message) {
+      status.textContent = (typeof message === 'string' ? message + '\n' : '') + 'ยังยืนยันการบันทึกไม่ได้ กรุณากดส่งอีกครั้ง ระบบจะไม่เพิ่มแถวซ้ำสำหรับการส่งครั้งนี้';
       submit.disabled = false;
     }
     if (window.google && google.script && google.script.run) {
@@ -168,7 +168,7 @@
       fetch('https://script.google.com/macros/s/AKfycbwLjQBE6KG8ATpHQQdIi1hLsUSoe6_Y5649EVE8hDlk_RpsErU9oONezkKMMUrzn6zxFg/exec', {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(pending), credentials: 'omit',
       }).then(response => response.json()).then(data => {
-        if (!data.ok) throw new Error('Save failed');
+        if (!data.ok) { failed(data.error); return; }
         showResult(data.result);
       }).catch(failed);
     }

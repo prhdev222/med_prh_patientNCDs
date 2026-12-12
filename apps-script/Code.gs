@@ -88,7 +88,7 @@ function grade_(answers) {
   return { score, total: QUIZ.length, level, details };
 }
 
-function submitQuiz(payload) {
+function validate_(payload) {
   const temple = payload && typeof payload.temple === 'string' ? payload.temple.trim() : '';
   if (!payload || payload.version !== QUIZ_VERSION || typeof payload.id !== 'string' ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.id) ||
@@ -98,6 +98,11 @@ function submitQuiz(payload) {
       !QUIZ.every((question, i) => Number.isInteger(payload.answers[i]) && payload.answers[i] >= 0 && payload.answers[i] < question.choices.length)) {
     throw new Error('กรุณากรอกอายุ 1–120 ปี ชื่อวัดไม่เกิน 120 ตัวอักษร และตอบให้ครบทั้ง 10 ข้อ');
   }
+  return temple;
+}
+
+function submitQuiz(payload) {
+  const temple = validate_(payload);
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {

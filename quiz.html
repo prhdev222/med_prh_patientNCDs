@@ -49,7 +49,7 @@
     <summary>เกณฑ์แปลผลคะแนนความรู้</summary>
     <p>9–10 คะแนน: ดีเยี่ยม · 7–8 คะแนน: ดี · 5–6 คะแนน: พอใช้ · 0–4 คะแนน: ควรทบทวน</p>
   </details>
-  <p id="storage-note">เมื่อกดส่ง ระบบจะบันทึกวันเวลา อายุ ชื่อวัด คำตอบ และคะแนนลง Google Sheet ของผู้จัดทำ เพื่อสรุปผลการเรียนรู้ โดยไม่เก็บชื่อบุคคลหรืออีเมล คนเดิมทำซ้ำจะนับเป็นการส่งอีกครั้ง</p>
+  <p id="storage-note">เมื่อกดส่ง ระบบจะบันทึกวันเวลา อายุ ชื่อวัด คำตอบ และคะแนนลง ฐานข้อมูล Cloudflare D1 ของโครงการ เพื่อสรุปผลการเรียนรู้ โดยไม่เก็บชื่อบุคคลหรืออีเมล คนเดิมทำซ้ำจะนับเป็นการส่งอีกครั้ง</p>
   <form id="quiz-form">
     <fieldset class="participant">
       <legend>ข้อมูลผู้ทำแบบทดสอบ</legend>
@@ -116,7 +116,7 @@
 
   function showResult(result) {
     document.dispatchEvent(new Event('ncd:stop-speech'));
-    status.textContent = 'บันทึกคำตอบลง Google Sheet แล้ว';
+    status.textContent = 'บันทึกคำตอบแล้ว';
     const section = document.getElementById('result');
     const heading = document.createElement('h2');
     heading.id = 'result-title';
@@ -156,20 +156,20 @@
         return;
       }
     }
-    form.querySelectorAll('input, [data-read-target], [data-voice-answer]').forEach(input => { input.disabled = true; });
+    form.querySelectorAll('input, [data-read-target], [data-voice-answer], [data-voice-field]').forEach(input => { input.disabled = true; });
     submit.disabled = true;
     status.textContent = 'กำลังบันทึกคำตอบ…';
-    function failed() {
-      status.textContent = 'ยังยืนยันการบันทึกไม่ได้ กรุณากดส่งอีกครั้ง ระบบจะไม่เพิ่มแถวซ้ำสำหรับการส่งครั้งนี้';
+    function failed(message) {
+      status.textContent = (typeof message === 'string' ? message + '\n' : '') + 'ยังยืนยันการบันทึกไม่ได้ กรุณากดส่งอีกครั้ง ระบบจะไม่เพิ่มแถวซ้ำสำหรับการส่งครั้งนี้';
       submit.disabled = false;
     }
     if (window.google && google.script && google.script.run) {
       google.script.run.withSuccessHandler(showResult).withFailureHandler(failed).submitQuiz(pending);
     } else {
-      fetch('https://script.google.com/macros/s/AKfycbwLjQBE6KG8ATpHQQdIi1hLsUSoe6_Y5649EVE8hDlk_RpsErU9oONezkKMMUrzn6zxFg/exec', {
+      fetch('https://ncd-prh-quiz.pages.dev/api/quiz', {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(pending), credentials: 'omit',
       }).then(response => response.json()).then(data => {
-        if (!data.ok) throw new Error('Save failed');
+        if (!data.ok) { failed(data.error); return; }
         showResult(data.result);
       }).catch(failed);
     }

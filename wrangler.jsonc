@@ -1,0 +1,11 @@
+{
+  "name": "ncd-prh-quiz",
+  "pages_build_output_dir": "./pages-dist",
+  "compatibility_date": "2025-11-01",
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "ncd-prh-quiz",
+    "database_id": "6d20cfd0-4053-45f7-aa66-44aade165599",
+    "migrations_dir": "cloudflare/migrations"
+  }]
+}

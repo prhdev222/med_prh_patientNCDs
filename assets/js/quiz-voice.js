@@ -12,6 +12,22 @@
     let timer = null;
     const letters = ['ก', 'ข', 'ค', 'ง'];
     const aliases = [['ก', 'กอ', 'กไก่', 'กอไก่', 'ไก่', 'a', 'เอ', '1', 'หนึ่ง'], ['ข', 'ขอ', 'ขไข่', 'ขอไข่', 'ไข่', 'b', 'บี', '2', 'สอง'], ['ค', 'คอ', 'คควาย', 'คอควาย', 'ควาย', 'c', 'ซี', '3', 'สาม'], ['ง', 'งอ', 'งงู', 'งองู', 'งู', 'd', 'ดี', '4', 'สี่']];
+    const ones = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+    const ages = new Map();
+    for (let age = 1; age <= 120; age++) {
+        const rest = age % 100, tens = Math.floor(rest / 10), unit = rest % 10;
+        const word = (age >= 100 ? 'หนึ่งร้อย' : '') + (tens ? (tens === 1 ? '' : tens === 2 ? 'ยี่' : ones[tens]) + 'สิบ' : '') + (unit === 1 && (tens || age > 100) ? 'เอ็ด' : ones[unit]);
+        ages.set(word, age);
+    }
+    for (const [field, label] of [['age', 'อายุ'], ['temple', 'ชื่อวัด']]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.voiceField = field;
+        button.dataset.voiceLabel = `🎤 พูด${label}`;
+        button.textContent = button.dataset.voiceLabel;
+        button.setAttribute('aria-controls', field);
+        form.querySelector(`#${field}`).after(button);
+    }
     const panes = [form.querySelector('.participant'), ...form.querySelectorAll('#questions > fieldset')];
     const submit = form.querySelector('[type="submit"]');
     const progress = document.createElement('p');
@@ -95,24 +111,24 @@
         const previous = active;
         active = null;
         clearTimeout(timer);
-        if (activeButton) activeButton.textContent = '🎤 พูดตอบข้อนี้';
+        if (activeButton) activeButton.textContent = activeButton.dataset.voiceLabel || '🎤 พูดตอบข้อนี้';
         activeButton = null;
         if (previous) previous.abort();
     }
 
     function speak(text, file) {
-        document.dispatchEvent(new CustomEvent('ncd:speak', { detail: { text, audioSrc: form.dataset.audioBase + file } }));
+        document.dispatchEvent(new CustomEvent('ncd:speak', { detail: { text, audioSrc: file ? form.dataset.audioBase + file : undefined } }));
     }
 
     if (!Recognition || !allowed) {
-        form.querySelectorAll('[data-voice-answer]').forEach(button => { button.disabled = true; });
+        form.querySelectorAll('[data-voice-answer], [data-voice-field]').forEach(button => { button.disabled = true; });
         status.textContent = !allowed
             ? (window.self !== window.top ? 'หน้านี้ไม่อนุญาตไมโครโฟน กดเปิดหน้าแบบทดสอบสำหรับตอบด้วยเสียงด้านล่าง' : 'หน้านี้ไม่อนุญาตไมโครโฟน กรุณาตรวจสิทธิ์ไมโครโฟนในเบราว์เซอร์')
             : 'เบราว์เซอร์นี้ยังไม่รองรับการพูดตอบ ลองเปิดด้วย Chrome หรือให้ผู้ช่วยกดเลือกคำตอบ';
     }
 
     document.addEventListener('click', event => {
-        const button = event.target.closest('[data-voice-answer]');
+        const button = event.target.closest('[data-voice-answer], [data-voice-field]');
         if (!button || button.disabled || !Recognition || !allowed) return;
         if (activeButton === button) { active.stop(); return; }
         stop();
@@ -125,16 +141,43 @@
         active = recognition;
         activeButton = button;
         button.textContent = '⏹ หยุดรับเสียง';
-        status.textContent = `กำลังฟังคำตอบข้อ ${Number(button.dataset.voiceAnswer) + 1} พูดว่า ข้อ ก ข้อ ข ข้อ ค หรือ ข้อ ง`;
+        const field = button.dataset.voiceField;
+        status.textContent = field ? (field === 'age' ? 'กำลังฟังอายุ เช่น อายุเจ็ดสิบปี' : 'กำลังฟังชื่อวัด เช่น วัดเทพลีลา') : `กำลังฟังคำตอบข้อ ${Number(button.dataset.voiceAnswer) + 1} พูดว่า ข้อ ก ข้อ ข ข้อ ค หรือ ข้อ ง`;
         let received = false;
         recognition.onresult = event => {
             if (active !== recognition) return;
             received = true;
             const transcript = event.results[0][0].transcript;
+            const confidence = event.results[0][0].confidence;
+            if (field) {
+                stop();
+                const input = form.querySelector(`#${field}`);
+                if (input.disabled || panes[0].hidden) return;
+                let value = transcript.trim().replace(/(?:ครับ|ค่ะ|คะ)[.!?\s]*$/, '').trim().replace(/[.!?ฯ]+$/, '').trim();
+                if (field === 'age') {
+                    value = value.replace(/[๐-๙]/g, digit => '๐๑๒๓๔๕๖๗๘๙'.indexOf(digit)).replace(/\s+/g, '')
+                        .replace(/^(?:อาตมาอายุ|ผมอายุ|อายุ)/, '').replace(/ปี[.!?]*$/, '').replace(/^ร้อย/, 'หนึ่งร้อย');
+                    value = /^\d{1,3}$/.test(value) ? Number(value) : ages.get(value);
+                } else {
+                    value = value.replace(/^(?:ชื่อวัด|สังกัดวัด|วัดชื่อ)\s*(?:วัด)?/, 'วัด').trim();
+                }
+                const valid = field === 'age' ? Number.isInteger(value) && value >= 1 && value <= 120 : value.length > 0 && value.length <= 120 && !/[\u0000-\u001f\u007f]/.test(value);
+                if (!valid || (confidence > 0 && confidence < .6)) {
+                    status.textContent = field === 'age' ? 'ยังฟังอายุไม่ชัด กรุณาพูดอายุ 1–120 ปีอีกครั้ง หรือพิมพ์ในช่อง' : 'ยังฟังชื่อวัดไม่ชัด กรุณาพูดใหม่ หรือพิมพ์ในช่อง';
+                    speak(status.textContent);
+                    return;
+                }
+                input.value = String(value);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+                input.focus();
+                status.textContent = (field === 'age' ? `กรอกอายุ ${value} ปีแล้ว` : `กรอกชื่อวัด ${value} แล้ว`) + ' กรุณาตรวจสอบ แก้ไขได้ก่อนกดเริ่มทำแบบทดสอบ';
+                speak(status.textContent);
+                return;
+            }
             const normalized = transcript.toLowerCase().replace(/[\s.!?ฯ]+/g, '')
                 .replace(/(?:ครับ|ค่ะ|คะ)$/, '').replace(/^(?:ขอเลือก|ตอบว่า|ตอบ|เลือก)?(?:ตัวเลือกที่|ตัวเลือก|ข้อ)?/, '');
             const answer = aliases.findIndex(group => group.includes(normalized));
-            const confidence = event.results[0][0].confidence;
             stop();
             if (answer < 0 || (confidence > 0 && confidence < .6)) {
                 status.textContent = `ได้ยินว่า “${transcript}” ยังไม่ได้เลือกคำตอบ กรุณาพูดเพียงข้อ ก ข้อ ข ข้อ ค หรือ ข้อ ง`;

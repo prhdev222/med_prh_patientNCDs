@@ -62,8 +62,34 @@ const puppeteer = require('puppeteer-core');
         await page.click('[data-speech-stop]');
         await page.click('#quiz-next');
         assert.match(await page.$eval('#quiz-progress', el => el.textContent), /ก่อนเริ่ม/);
-        await page.type('#age', '70');
-        await page.type('#temple', 'วัดเทพลีลา');
+        for (const [transcript, age] of [['อายุเจ็ดสิบปี', '70'], ['อายุ ๗๕ ปี ครับ', '75'], ['อายุหนึ่งร้อยยี่สิบปี', '120'], ['อายุหนึ่งร้อยเอ็ดปี', '101'], ['อายุเจ็ดสิบเอ็ดปี', '71']]) {
+            await page.click('[data-voice-field="age"]');
+            await page.evaluate(text => __recognizers.at(-1).onresult({ results: [[{ transcript: text, confidence: .95 }]] }), transcript);
+            assert.equal(await page.$eval('#age', el => el.value), age);
+        }
+        for (const transcript of ['อายุศูนย์ปี', 'อายุ 121 ปี', 'เจ็ดสิบหรือแปดสิบ', 'ไม่ใช่เจ็ดสิบ']) {
+            await page.click('[data-voice-field="age"]');
+            await page.evaluate(text => __recognizers.at(-1).onresult({ results: [[{ transcript: text, confidence: .95 }]] }), transcript);
+            assert.equal(await page.$eval('#age', el => el.value), '71', 'Unclear ages must preserve the existing value');
+        }
+        await page.click('[data-voice-field="age"]');
+        await page.evaluate(() => __recognizers.at(-1).onresult({ results: [[{ transcript: '70 ปี', confidence: .95 }]] }));
+        await page.click('[data-voice-field="temple"]');
+        await page.evaluate(() => __recognizers.at(-1).onresult({ results: [[{ transcript: 'ชื่อวัด วัดเทพลีลา ครับ', confidence: .95 }]] }));
+        assert.equal(await page.$eval('#temple', el => el.value), 'วัดเทพลีลา');
+        assert.match(await page.evaluate(() => __spoken.at(-1).text), /วัดเทพลีลา/);
+        assert.equal(await page.evaluate(() => __saves.length), 0);
+        assert.match(await page.$eval('#quiz-progress', el => el.textContent), /ก่อนเริ่ม/);
+        await page.click('[data-voice-field="temple"]');
+        await page.evaluate(() => __recognizers.at(-1).onresult({ results: [[{ transcript: 'วัดอื่น', confidence: .2 }]] }));
+        assert.equal(await page.$eval('#temple', el => el.value), 'วัดเทพลีลา');
+        await page.click('[data-voice-field="age"]');
+        await page.evaluate(() => { window.oldAgeRecognition = __recognizers.at(-1); });
+        await page.click('#quiz-next');
+        await page.evaluate(() => oldAgeRecognition.onresult({ results: [[{ transcript: '80', confidence: .95 }]] }));
+        assert.equal(await page.$eval('#age', el => el.value), '70', 'Ignore old recognition after navigation');
+        await page.click('#quiz-previous');
+        await page.focus('#temple');
         await page.keyboard.press('Enter');
         assert.equal(await page.evaluate(() => __saves.length), 0);
         assert.equal(await page.$$eval('#questions fieldset:not([hidden])', els => els.length), 1);
@@ -149,6 +175,8 @@ const puppeteer = require('puppeteer-core');
         await page.evaluateOnNewDocument(() => { window.__microphoneBlocked = true; });
         await page.reload();
         assert.equal(await page.$eval('[data-voice-answer]', el => el.disabled), true);
+        assert.equal(await page.$eval('[data-voice-field="age"]', el => el.disabled), true);
+        assert.equal(await page.$eval('[data-voice-field="temple"]', el => el.disabled), true);
         assert.match(await page.$eval('#voice-status', el => el.textContent), /ไม่อนุญาตไมโครโฟน/);
         await page.type('#age', '70');
         await page.type('#temple', 'วัดเทพลีลา');
