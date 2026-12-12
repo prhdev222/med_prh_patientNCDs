@@ -1,10 +1,11 @@
-// The build prepends the shared questions, validator, and grader from Code.gs.
+// The build prepends the shared quiz logic and the admin handler.
 const origins = new Set(['https://ncd-prh-quiz.pages.dev', 'https://prhdev222.github.io']);
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path.startsWith('/api/admin/')) return handleAdmin(request, env);
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
     const origin = request.headers.get('Origin');
     const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' };

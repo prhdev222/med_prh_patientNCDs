@@ -4,6 +4,12 @@
 
 ## ดูคำตอบและสถิติ
 
+เปิด [หน้า Admin](https://ncd-prh-quiz.pages.dev/admin/) แล้วกรอกรหัสผู้ดูแล ดูตารางครั้งละ 100 รายการ เลือกช่วงวันที่ตามเวลาประเทศไทย ดูสถิติตามช่วงนั้น และกด **ดาวน์โหลด CSV / Excel** เพื่อดึงข้อมูลทุกหน้าในช่วงที่เลือก รวมคำตอบ ก–ง ทั้ง 10 ข้อ ดาวน์โหลดได้สูงสุด 10,000 รายการต่อไฟล์ หากเกินระบบจะแจ้งให้ลดช่วงวันที่และไม่ตัดข้อมูลทิ้งเงียบ ๆ
+
+รหัสอยู่ใน Cloudflare Pages Secret ชื่อ `ADMIN_TOKEN` ไม่มีรหัสใน HTML หรือ Git หน้าเว็บเก็บรหัสในหน่วยความจำของแท็บเท่านั้น เปิดหน้าใหม่ต้องกรอกอีกครั้ง กดออกจากระบบเพื่อล้างรหัสและข้อมูลบนหน้าจอ ผู้ดูแลแต่ละคนใช้รหัสร่วมกัน จึงยังไม่มีประวัติแยกตามบัญชีผู้ดูแล
+
+ดูผ่าน Cloudflare โดยตรงได้เช่นกัน:
+
 เข้าบัญชี [Cloudflare Dashboard](https://dash.cloudflare.com/) → Storage & databases → D1 → `ncd-prh-quiz` → Console แล้วเรียกทีละคำสั่ง:
 
 ```sql
@@ -19,7 +25,13 @@ SELECT datetime(created_at, '+7 hours') AS เวลาไทย,
 FROM submissions ORDER BY created_at DESC LIMIT 100;
 ```
 
-ไม่มี API สาธารณะสำหรับอ่านอายุ ชื่อวัด คำตอบ หรือสถิติ `/api/quiz` รับเฉพาะการส่งคำตอบและคืนคะแนนของการส่งนั้น `/api/health` ตรวจความพร้อมฐานข้อมูลโดยไม่แสดงคำตอบ
+`/api/admin/report` และ `/api/admin/export` ต้องส่งรหัสผู้ดูแลผ่าน Authorization header และไม่อนุญาตการอ่านข้ามเว็บไซต์ ไม่มีรหัสใน URL คำตอบส่วนตัวและ CSV ส่งแบบ `Cache-Control: no-store` ส่วน `/api/quiz` รับเฉพาะการส่งคำตอบและคืนคะแนนของการส่งนั้น `/api/health` ตรวจความพร้อมฐานข้อมูลโดยไม่แสดงคำตอบ
+
+เปลี่ยนรหัสโดยสร้างรหัสสุ่มที่เดายาก 32–128 ตัวอักษร ใช้เฉพาะ A–Z a–z 0–9 `_` `-` แล้วตั้ง Secret ผ่านคำสั่งด้านล่าง (กรอกรหัสใน prompt ไม่ใส่ใน command line) จากนั้นเผยแพร่ใหม่ รหัสเก่าจะใช้ไม่ได้:
+
+```sh
+npx --yes wrangler@4.53.0 pages secret put ADMIN_TOKEN --project-name ncd-prh-quiz
+```
 
 ## เผยแพร่
 
@@ -35,7 +47,7 @@ npx --yes wrangler@4.53.0 pages deploy pages-dist --project-name ncd-prh-quiz --
 
 `wrangler.jsonc` ผูก `DB` เข้ากับฐานข้อมูล ข้อมูลคำถาม เฉลย การตรวจข้อมูล และการคิดคะแนนมาจาก `apps-script/Code.gs` build สร้าง `_worker.js` สำหรับเซิร์ฟเวอร์เท่านั้น ส่วน HTML ได้เฉพาะคำถามและตัวเลือก การเปลี่ยนเฉลย/คำถามต้องอัปเดตรุ่นแบบทดสอบและสร้างเสียงให้ตรงก่อนเผยแพร่
 
-ทดสอบการส่งจริงโดยไม่เพิ่มสถิติ production: ใช้ `npx --yes wrangler@4.53.0 d1 migrations apply ncd-prh-quiz --local` แล้วเปิด `npx --yes wrangler@4.53.0 pages dev pages-dist --port 8789 --d1 DB=6d20cfd0-4053-45f7-aa66-44aade165599` จากนั้นรัน `node tests/d1-browser.cjs` ในอีก terminal ทดสอบนี้ใช้ D1 ภายในเครื่องเท่านั้น จำลองการบันทึกสำเร็จแต่ไม่ได้รับคำตอบแล้วกดส่งซ้ำ
+ทดสอบการส่งจริงโดยไม่เพิ่มสถิติ production: ใช้ `npx --yes wrangler@4.53.0 d1 migrations apply ncd-prh-quiz --local` แล้วเปิด `npx --yes wrangler@4.53.0 pages dev pages-dist --port 8789 --d1 DB=6d20cfd0-4053-45f7-aa66-44aade165599 --binding ADMIN_TOKEN=local-admin-token-for-development-only-12345678` จากนั้นรัน `node tests/d1-browser.cjs` และ `node tests/admin-browser.cjs` ในอีก terminal ทดสอบนี้ใช้ D1 ภายในเครื่องเท่านั้น จำลองการบันทึกสำเร็จแต่ไม่ได้รับคำตอบแล้วกดส่งซ้ำ รวมถึงล็อกอิน Admin เลือกวันที่ ดาวน์โหลด CSV และออกจากระบบ รหัสทดสอบนี้ห้ามใช้กับ production
 
 ผลเดิมใน Google Sheet เก็บอยู่ที่เดิม ยังไม่ได้ย้ายข้อมูลเข้ามา D1 และยังไม่ได้ปิด deployment เก่า คำตอบใหม่จากหน้า Pages และสำเนา GitHub ไป D1 เท่านั้น
 

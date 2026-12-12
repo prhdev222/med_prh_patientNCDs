@@ -12,6 +12,7 @@ const root = path.resolve(__dirname, '..');
   const worker = (await import('data:text/javascript;base64,' + fs.readFileSync(path.join(root, 'pages-dist/_worker.js')).toString('base64'))).default;
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0001_quiz.sql'), 'utf8'));
+  sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0002_admin.sql'), 'utf8'));
   const db = {
     prepare(sql) {
       return { values: [], bind(...values) { this.values = values; return this; },
@@ -80,6 +81,59 @@ const root = path.resolve(__dirname, '..');
   assert.ok(!html.includes('script.google.com'));
   assert.ok(!html.includes('"correct":'));
   assert.ok(html.includes('Cloudflare D1'));
+  const adminToken = 'local-admin-token-for-development-only-12345678';
+  const adminEnv = { ...env, ADMIN_TOKEN: adminToken };
+  const admin = (query = '', token = adminToken, pathname = '/api/admin/report', bindings = adminEnv, extra = {}) => worker.fetch(new Request('https://ncd-prh-quiz.pages.dev' + pathname + query, {
+    headers: token ? { Authorization: 'Bearer ' + token, ...extra } : extra,
+  }), bindings);
+  assert.equal((await admin('', '')).status, 401);
+  assert.equal((await admin('', adminToken + 'x')).status, 401);
+  assert.equal((await admin('?token=' + adminToken, '')).status, 401, 'Credentials in URLs must never authorize access');
+  assert.equal((await admin('', adminToken, '/api/admin/report', env)).status, 503);
+  assert.equal((await admin('', adminToken, '/api/admin/report', adminEnv, { Origin: 'https://prhdev222.github.io' })).status, 403);
+  const protectedReport = await admin();
+  assert.equal(protectedReport.headers.get('Cache-Control'), 'no-store');
+  assert.equal(protectedReport.headers.get('Access-Control-Allow-Origin'), null);
+  assert.equal((await protectedReport.json()).summary.submission_count, 8);
+
+  sqlite.exec('DELETE FROM submissions');
+  const insert = sqlite.prepare('INSERT INTO submissions (id, version, created_at, age, temple, answers, score, total, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+  for (const [created, score, temple] of [
+    ['2026-12-11T16:59:59.000Z', 0, 'วัดก่อนวันเริ่ม'],
+    ['2026-12-11T17:00:00.000Z', 10, '=HYPERLINK("https://example.com","x")'],
+    ['2026-12-12T16:59:59.999Z', 5, 'วัด "ทดสอบ", กรุงเทพ'],
+    ['2026-12-12T17:00:00.000Z', 7, 'วัดวันถัดไป'],
+  ]) insert.run(crypto.randomUUID(), 'ncd-v2', created, 70, temple, JSON.stringify(payload.answers), score, 10, score >= 9 ? 'ดีเยี่ยม' : score >= 7 ? 'ดี' : score >= 5 ? 'พอใช้' : 'ควรทบทวน');
+  for (let i = 0; i < 101; i++) insert.run(crypto.randomUUID(), 'ncd-v2', '2026-12-14T00:00:00.000Z', 70, '<img src=x onerror=alert(1)>', JSON.stringify(payload.answers), 10, 10, 'ดีเยี่ยม');
+  const filtered = await (await admin('?from=2026-12-12&to=2026-12-12')).json();
+  assert.equal(filtered.summary.submission_count, 2, 'Date boundaries must use Thailand time and include the entire last day');
+  assert.equal(filtered.summary.average_score, 7.5);
+  assert.deepEqual(filtered.levels.map(level => level.submission_count), [1, 0, 1, 0]);
+  assert.deepEqual(filtered.levels.map(level => level.percentage), [50, 0, 50, 0]);
+  assert.equal(filtered.rows.length, 2);
+  assert.equal((await (await admin('?from=2026-12-12')).json()).summary.submission_count, 104);
+  assert.equal((await (await admin('?to=2026-12-12')).json()).summary.submission_count, 3);
+  const firstPage = await (await admin()).json();
+  const secondPage = await (await admin('?page=2')).json();
+  assert.equal(firstPage.rows.length, 100);
+  assert.equal(secondPage.rows.length, 5);
+  assert.equal(secondPage.page, 2);
+  assert.equal((await (await admin('?from=2020-01-01&to=2020-01-01')).json()).summary.submission_count, 0);
+  for (const query of ['?from=2026-02-30', '?from=invalid', '?to=2026-02-29', '?from=2026-12-13&to=2026-12-12', '?page=0', '?page=1.5', '?page=bad']) assert.equal((await admin(query)).status, 400);
+  const csvResponse = await admin('?from=2026-12-12&to=2026-12-12', adminToken, '/api/admin/export');
+  assert.match(csvResponse.headers.get('Content-Type'), /text\/csv/);
+  const csvBytes = new Uint8Array(await csvResponse.arrayBuffer());
+  assert.deepEqual([...csvBytes.slice(0, 3)], [239, 187, 191], 'Excel needs a UTF-8 BOM for Thai');
+  const csv = new TextDecoder().decode(csvBytes);
+  assert.equal(csv.split('\r\n').length, 3);
+  assert.ok(csv.includes('2026-12-12 00:00:00'));
+  assert.ok(csv.includes('2026-12-12 23:59:59'));
+  assert.ok(csv.includes('"\'=HYPERLINK(""https://example.com"",""x"")"'), 'Neutralize spreadsheet formulas in exported names');
+  assert.ok(csv.includes('"วัด ""ทดสอบ"", กรุงเทพ"'));
+  assert.ok(csv.includes('"ข้อ 10"'));
+  const tooMany = { ...adminEnv, DB: { prepare: () => ({ bind: () => ({ all: async () => ({ results: Array(10001).fill({}) }) }) }) } };
+  assert.equal((await admin('', adminToken, '/api/admin/export', tooMany)).status, 413, 'Exports must not silently truncate');
+  assert.equal((await admin('', adminToken, '/api/admin/report', { ADMIN_TOKEN: adminToken })).status, 503);
   sqlite.close();
-  console.log('PASS: SQLite writes, validation, safe binding, server scoring, retry deduplication, score statistics, API errors, CORS, and static routing.');
+  console.log('PASS: SQLite writes, validation, scoring, retries, admin authentication, Thailand date filters, pagination, protected statistics, and Excel-safe CSV exports.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

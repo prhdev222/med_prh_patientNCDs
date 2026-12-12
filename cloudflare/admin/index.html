@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ผู้ดูแล · ผลแบบทดสอบ NCDs</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; font-size: 18px; line-height: 1.65; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: light-dark(#f7f4ef, #17202c); color: light-dark(#263445, #edf2f7); }
+    main { max-width: 1180px; margin: auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.65rem; margin-bottom: 4px; }
+    h2 { font-size: 1.25rem; }
+    a { color: light-dark(#07568c, #a6d5ff); }
+    button, input { font: inherit; min-height: 48px; border-radius: 8px; }
+    input { max-width: 100%; padding: 8px 12px; border: 1px solid #8391a0; background: light-dark(#fff, #202c3c); color: inherit; }
+    button { padding: 8px 18px; border: 0; background: #a64c08; color: white; cursor: pointer; }
+    button.secondary { background: light-dark(#e6e1d9, #344354); color: inherit; }
+    button:disabled { opacity: .55; cursor: wait; }
+    label { display: grid; gap: 6px; }
+    :focus-visible { outline: 3px solid light-dark(#07568c, #ffd095); outline-offset: 3px; }
+    #login { max-width: 520px; padding: 24px; border: 1px solid #8391a0; border-radius: 12px; margin-top: 24px; }
+    #login button { margin-top: 16px; }
+    .toolbar, #filters { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+    .toolbar { justify-content: space-between; align-items: center; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .card { padding: 16px; border: 1px solid #8391a0; border-radius: 10px; }
+    .card strong { display: block; font-size: 1.8rem; }
+    .table-scroll { overflow-x: auto; border: 1px solid #8391a0; border-radius: 10px; margin-bottom: 24px; }
+    table { border-collapse: collapse; width: 100%; }
+    caption { text-align: left; padding: 12px; font-weight: bold; }
+    th, td { padding: 12px; text-align: left; vertical-align: top; border-bottom: 1px solid light-dark(#d7dce1, #45566a); }
+    th { background: light-dark(#eee9e2, #253344); white-space: nowrap; }
+    td { overflow-wrap: anywhere; }
+    #responses { min-width: 680px; }
+    #responses td:nth-child(3) { min-width: 180px; max-width: 340px; }
+    details { min-width: 130px; }
+    summary { cursor: pointer; }
+    #status { white-space: pre-line; }
+    .muted { color: light-dark(#526275, #b9c8d9); }
+  </style>
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>ผู้ดูแล · ผลแบบทดสอบ NCDs</h1>
+  <p class="muted">ตารางคำตอบและสถิติสำหรับผู้ดูแลโครงการ</p>
+  <form id="login">
+    <label for="password">รหัสผู้ดูแล
+      <input id="password" type="password" autocomplete="current-password" required maxlength="128" spellcheck="false">
+    </label>
+    <button id="sign-in" type="submit">เข้าสู่ระบบ</button>
+    <p class="muted">กรอกรหัสที่ผู้จัดทำมอบให้ เมื่อเปิดหน้าใหม่ต้องกรอกรหัสอีกครั้ง</p>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="dashboard" hidden>
+    <div class="toolbar">
+      <p>นับตามจำนวนครั้งที่ส่ง คนเดิมทำซ้ำนับเพิ่ม</p>
+      <button id="logout" type="button" class="secondary">ออกจากระบบ</button>
+    </div>
+    <form id="filters">
+      <label for="from">ตั้งแต่วันที่ <input id="from" type="date"></label>
+      <label for="to">ถึงวันที่ <input id="to" type="date"></label>
+      <button id="search" type="submit">แสดงข้อมูล</button>
+      <button id="reset-filters" type="button" class="secondary">ดูทั้งหมด</button>
+      <button id="download" type="button">ดาวน์โหลด CSV / Excel</button>
+    </form>
+    <p id="range" class="muted"></p>
+    <div class="cards" aria-label="สถิติตามช่วงวันที่ที่เลือก">
+      <div class="card">จำนวนครั้งที่ส่ง<strong id="count">0</strong></div>
+      <div class="card">คะแนนเฉลี่ย / 10<strong id="average">0</strong></div>
+      <div class="card">คะแนนสูงสุด<strong id="maximum">0</strong></div>
+      <div class="card">คะแนนต่ำสุด<strong id="minimum">0</strong></div>
+    </div>
+    <h2>ระดับผลคะแนน</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="สถิติระดับผลคะแนน">
+      <table>
+        <thead><tr><th scope="col">ระดับ</th><th scope="col">จำนวนครั้ง</th><th scope="col">ร้อยละ</th></tr></thead>
+        <tbody id="levels"></tbody>
+      </table>
+    </div>
+    <h2>ตารางคำตอบ</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="ตารางคำตอบ เลื่อนแนวนอนเพื่อดูทุกคอลัมน์">
+      <table id="responses">
+        <caption>วันเวลาแสดงตามประเทศไทย</caption>
+        <thead><tr><th scope="col">วันเวลา</th><th scope="col">อายุ</th><th scope="col">ชื่อวัด</th><th scope="col">คะแนน</th><th scope="col">ระดับ</th><th scope="col">คำตอบ</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="toolbar">
+      <button id="previous" type="button" class="secondary">← หน้าก่อน</button>
+      <span id="page-number"></span>
+      <button id="next" type="button" class="secondary">หน้าถัดไป →</button>
+    </div>
+    <p class="muted">CSV ดาวน์โหลดข้อมูลตามช่วงวันที่ที่แสดง รวมทุกหน้า สูงสุด 10,000 รายการต่อไฟล์ หากมากกว่านี้ให้เลือกช่วงวันที่แคบลง เปิดด้วย Excel ได้โดยตรง</p>
+  </div>
+  <p><a href="/">กลับหน้าแบบทดสอบ</a></p>
+</main>
+</body>
+</html>
