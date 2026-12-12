@@ -54,6 +54,7 @@
 .reading-controls button:disabled { opacity: .45; cursor: default; }
 .reading-controls button[aria-pressed="true"] { border: 2px solid #ffad75; }
 #text-size { min-width: 4ch; text-align: center; }
+.speech-controls [data-speech-status] { flex-basis: 100%; text-align: center; font-size: .95rem; }
 :focus-visible { outline: 3px solid #0879bd; outline-offset: 3px; }
 [data-theme="dark"] :focus-visible { outline-color: #ffd095; }
 button, input, select, .external-link { min-height: 44px; }

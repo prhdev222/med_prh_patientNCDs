@@ -18,6 +18,17 @@ function doGet() {
   return template.evaluate().setTitle('แบบทดสอบ NCDs 10 ข้อ').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+function doPost(event) {
+  let response;
+  try {
+    if (!event || !event.postData || event.postData.contents.length > 8000) throw new Error('Invalid request');
+    response = { ok: true, result: submitQuiz(JSON.parse(event.postData.contents)) };
+  } catch (_) {
+    response = { ok: false, error: 'ยังบันทึกไม่ได้ กรุณาตรวจข้อมูลหรือติดต่อผู้จัดทำ' };
+  }
+  return ContentService.createTextOutput(JSON.stringify(response)).setMimeType(ContentService.MimeType.JSON);
+}
+
 // Run once in the editor of a script bound to the destination Google Sheet.
 function setup_() {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();

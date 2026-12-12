@@ -23,6 +23,7 @@ const sheet = {
   }),
 };
 const context = vm.createContext({
+  ContentService: { MimeType: { JSON: 'application/json' }, createTextOutput: text => ({ text, setMimeType() { return this; } }) },
   SpreadsheetApp: { openById: () => ({
     getSheetByName: name => name === 'NCD_Quiz_v2' ? sheet : name === 'NCD_Summary_v2' ? summary : null,
     insertSheet(name) {
@@ -83,6 +84,10 @@ const header = rows[0][0];
 rows[0][0] = 'unexpected header';
 assert.throws(() => context.submitQuiz(payload));
 rows[0][0] = header;
+assert.equal(JSON.parse(context.doPost({ postData: { contents: JSON.stringify(payload) } }).text).result.score, 10);
+assert.equal(JSON.parse(context.doPost({ postData: { contents: '{invalid' } }).text).ok, false);
+assert.equal(JSON.parse(context.doPost({ postData: { contents: 'x'.repeat(8001) } }).text).ok, false);
+assert.equal(JSON.parse(context.doPost(null).text).ok, false);
 
 // The preview simulates scoring locally; it never claims a Google Sheet write.
 const quiz = { version, questions: questions.map(({ question, choices }) => ({ question, choices })) };
@@ -103,6 +108,7 @@ const previewMock = `<script>
   } } };
 </script>`;
 const preview = fs.readFileSync(path.join(__dirname, 'Index.html'), 'utf8')
+  .replaceAll('https://prhdev222.github.io/med_prh_patientNCDs/assets/', '../assets/')
   .replace('<?!= quizJson ?>', JSON.stringify(quiz).replace(/</g, '\\u003c'))
   .replace('<script>', previewMock + '\n<script>')
   .replace(/id="storage-note">[^<]*/, 'id="storage-note" class="preview">ตัวอย่างบนเครื่อง — ทดลองกรอกอายุ ชื่อวัด ทำแบบทดสอบและดูคะแนนได้ แต่ไม่บันทึกลง Google Sheet');

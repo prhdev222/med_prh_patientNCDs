@@ -1241,6 +1241,7 @@
     <script src="assets/js/reading.js"></script>
     <link rel="stylesheet" href="assets/css/assistant.css">
     <script src="assets/js/assistant.js" defer></script>
+    <script src="assets/js/speech.js" defer></script>
 </head>
 <body>
     <div class="container">
@@ -1276,7 +1277,15 @@
             <button class="nav-tab" onclick="showSection('calculator')">เครื่องคำนวณ</button>
             <button class="nav-tab" onclick="showSection('knowledge')">ความรู้เพิ่มเติม</button>
             <a class="nav-tab quiz-menu-link" href="https://script.google.com/macros/s/AKfycbxHYMlFwvAA_iowKblI3qukhm9xeFmwrlZpuWlh-6SXETMsLMXEiC3r2BbLIq2sdMXZBQ/exec" target="_blank" rel="noopener noreferrer" onclick="closeMobileMenu()">ถาม–ตอบ 10 ข้อ ↗</a>
+            <a class="nav-tab quiz-menu-link" href="https://ncd-prh-quiz.pages.dev/" target="_blank" rel="noopener noreferrer" onclick="closeMobileMenu()">🔊 แบบทดสอบฟังและพูดตอบ ↗</a>
         </nav>
+
+        <div class="speech-controls reading-controls" role="group" aria-label="อ่านเนื้อหาให้ฟัง">
+            <button type="button" data-read-target=".content-section.active">🔊 อ่านหน้านี้ให้ฟัง</button>
+            <button type="button" data-speech-pause disabled>พักเสียง</button>
+            <button type="button" data-speech-stop disabled>หยุดเสียง</button>
+            <p data-speech-status role="status" aria-live="polite">กดอ่านให้ฟัง เพื่อฟังเนื้อหาหัวข้อที่เปิดอยู่</p>
+        </div>
 
         <!-- หน้าแรก -->
         <section id="home" class="content-section active">
@@ -2788,6 +2797,7 @@
 
     <script>
         function showSection(sectionId) {
+            document.dispatchEvent(new Event('ncd:stop-speech'));
             // ซ่อนทุก section
             const sections = document.querySelectorAll('.content-section');
             sections.forEach(section => {
@@ -3704,6 +3714,7 @@
             <button type="button" data-assistant-query="นับคาร์บ">นับคาร์บ</button>
             <button type="button" data-assistant-query="BMI">BMI</button>
             <a class="assistant-quiz-link" href="https://script.google.com/macros/s/AKfycbxHYMlFwvAA_iowKblI3qukhm9xeFmwrlZpuWlh-6SXETMsLMXEiC3r2BbLIq2sdMXZBQ/exec" target="_blank" rel="noopener noreferrer">ทำแบบทดสอบ 10 ข้อ ↗</a>
+            <a class="assistant-quiz-link" href="https://ncd-prh-quiz.pages.dev/" target="_blank" rel="noopener noreferrer">🔊 แบบทดสอบฟังและพูดตอบ ↗</a>
         </div>
         <div id="assistant-answers" role="region" aria-label="คำตอบจากเนื้อหาในเว็บ" aria-live="polite" aria-relevant="additions">
             <p>พิมพ์คำถามหรือเลือกหัวข้อด้านบน เพื่อค้นข้อความจากเว็บนี้ แล้วกด “พาไปอ่านตรงนี้” เพื่อไปยังเนื้อหาต้นทาง</p>
