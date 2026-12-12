@@ -1246,7 +1246,7 @@
 <body>
     <div class="container">
         <details class="reading-settings">
-            <summary>ตั้งค่าการอ่าน</summary>
+            <summary>📖 ตั้งค่าการอ่าน</summary>
             <div class="reading-controls" role="group" aria-label="ตั้งค่าการอ่าน">
                 <span>ขนาดตัวอักษร</span>
                 <button type="button" id="text-smaller" aria-label="ลดขนาดตัวอักษร">ก−</button>
@@ -1254,6 +1254,12 @@
                 <button type="button" id="text-larger" aria-label="เพิ่มขนาดตัวอักษร">ก+</button>
                 <button type="button" id="text-reset">ขนาดปกติ</button>
                 <button type="button" id="theme-toggle" aria-pressed="false">โหมดมืด</button>
+            </div>
+            <div class="speech-controls reading-controls" role="group" aria-label="อ่านเนื้อหาให้ฟัง">
+                <button type="button" data-read-target=".content-section.active">🔊 อ่านหน้านี้ให้ฟัง</button>
+                <button type="button" data-speech-pause disabled>พักเสียง</button>
+                <button type="button" data-speech-stop disabled>หยุดเสียง</button>
+                <p data-speech-status role="status" aria-live="polite">กดอ่านให้ฟัง เพื่อฟังเนื้อหาหัวข้อที่เปิดอยู่</p>
             </div>
         </details>
         <header class="header">
@@ -1276,15 +1282,9 @@
             <button class="nav-tab" onclick="showSection('dhamma')">หลักธรรม</button>
             <button class="nav-tab" onclick="showSection('calculator')">เครื่องคำนวณ</button>
             <button class="nav-tab" onclick="showSection('knowledge')">ความรู้เพิ่มเติม</button>
-            <a class="nav-tab quiz-menu-link" href="https://script.google.com/macros/s/AKfycbwLjQBE6KG8ATpHQQdIi1hLsUSoe6_Y5649EVE8hDlk_RpsErU9oONezkKMMUrzn6zxFg/exec" target="_blank" rel="noopener noreferrer" onclick="closeMobileMenu()">ถาม–ตอบ 10 ข้อ ↗</a>
+            <a class="nav-tab quiz-menu-link" href="https://ncd-prh-quiz.pages.dev/" target="_blank" rel="noopener noreferrer" onclick="closeMobileMenu()">ถาม–ตอบ 10 ข้อ ↗</a>
         </nav>
 
-        <div class="speech-controls reading-controls" role="group" aria-label="อ่านเนื้อหาให้ฟัง">
-            <button type="button" data-read-target=".content-section.active">🔊 อ่านหน้านี้ให้ฟัง</button>
-            <button type="button" data-speech-pause disabled>พักเสียง</button>
-            <button type="button" data-speech-stop disabled>หยุดเสียง</button>
-            <p data-speech-status role="status" aria-live="polite">กดอ่านให้ฟัง เพื่อฟังเนื้อหาหัวข้อที่เปิดอยู่</p>
-        </div>
 
         <!-- หน้าแรก -->
         <section id="home" class="content-section active">
@@ -3712,7 +3712,7 @@
             <button type="button" data-assistant-query="ความดัน">ความดัน</button>
             <button type="button" data-assistant-query="นับคาร์บ">นับคาร์บ</button>
             <button type="button" data-assistant-query="BMI">BMI</button>
-            <a class="assistant-quiz-link" href="https://script.google.com/macros/s/AKfycbwLjQBE6KG8ATpHQQdIi1hLsUSoe6_Y5649EVE8hDlk_RpsErU9oONezkKMMUrzn6zxFg/exec" target="_blank" rel="noopener noreferrer">ทำแบบทดสอบ 10 ข้อ ↗</a>
+            <a class="assistant-quiz-link" href="https://ncd-prh-quiz.pages.dev/" target="_blank" rel="noopener noreferrer">ทำแบบทดสอบ 10 ข้อ ↗</a>
         </div>
         <div id="assistant-answers" role="region" aria-label="คำตอบจากเนื้อหาในเว็บ" aria-live="polite" aria-relevant="additions">
             <p>พิมพ์คำถามหรือเลือกหัวข้อด้านบน เพื่อค้นข้อความจากเว็บนี้ แล้วกด “พาไปอ่านตรงนี้” เพื่อไปยังเนื้อหาต้นทาง</p>

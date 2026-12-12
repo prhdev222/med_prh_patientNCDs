@@ -12,6 +12,84 @@
     let timer = null;
     const letters = ['ก', 'ข', 'ค', 'ง'];
     const aliases = [['ก', 'กอ', 'กไก่', 'กอไก่', 'ไก่', 'a', 'เอ', '1', 'หนึ่ง'], ['ข', 'ขอ', 'ขไข่', 'ขอไข่', 'ไข่', 'b', 'บี', '2', 'สอง'], ['ค', 'คอ', 'คควาย', 'คอควาย', 'ควาย', 'c', 'ซี', '3', 'สาม'], ['ง', 'งอ', 'งงู', 'งองู', 'งู', 'd', 'ดี', '4', 'สี่']];
+    const panes = [form.querySelector('.participant'), ...form.querySelectorAll('#questions > fieldset')];
+    const submit = form.querySelector('[type="submit"]');
+    const progress = document.createElement('p');
+    progress.id = 'quiz-progress';
+    progress.tabIndex = -1;
+    progress.setAttribute('aria-live', 'polite');
+    const previous = document.createElement('button');
+    previous.type = 'button';
+    previous.id = 'quiz-previous';
+    previous.textContent = '← ย้อนกลับ';
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.id = 'quiz-next';
+    const navigation = document.createElement('div');
+    Object.assign(navigation.style, { display: 'flex', flexWrap: 'wrap', gap: '8px', margin: '20px 0' });
+    navigation.append(previous, next, submit);
+    form.prepend(progress);
+    form.append(navigation);
+    const introduction = document.createElement('p');
+    introduction.textContent = 'กรอกอายุและชื่อวัด แล้วกดเริ่มทำแบบทดสอบ ตอบทีละข้อและกดถัดไป ข้อสุดท้ายจึงกดส่งคำตอบ';
+    introduction.dataset.audioSrc = form.dataset.audioBase + 'intro.mp3';
+    panes[0].querySelector('legend').after(introduction);
+    panes[0].id = 'quiz-participant';
+    let step = 0;
+
+    function showStep(index, focus = true) {
+        document.dispatchEvent(new Event('ncd:stop-speech'));
+        step = index;
+        panes.forEach((pane, i) => {
+            pane.hidden = i !== step;
+            pane.querySelectorAll('input').forEach(input => { input.required = i === step; });
+        });
+        progress.textContent = step ? `ข้อ ${step} จาก ${panes.length - 1}` : 'ก่อนเริ่ม: กรอกอายุและชื่อวัด';
+        previous.hidden = step === 0;
+        next.hidden = step === panes.length - 1;
+        next.textContent = step === 0 ? 'เริ่มทำแบบทดสอบ →' : 'ข้อถัดไป →';
+        submit.hidden = step !== panes.length - 1;
+        const listen = document.querySelector('.speech-controls [data-read-target]');
+        listen.dataset.readTarget = `#${panes[step].id}`;
+        listen.textContent = step ? `🔊 ฟังข้อ ${step}` : '🔊 ฟังวิธีทำ';
+        if (focus) {
+            if (allowed && Recognition) status.textContent = step ? 'เลือกคำตอบแล้วกดข้อถัดไป หรือกดพูดตอบข้อนี้' : 'กรอกอายุและชื่อวัด แล้วกดเริ่มทำแบบทดสอบ';
+            progress.focus({ preventScroll: true });
+            progress.scrollIntoView({ block: 'start' });
+        }
+    }
+
+    function forward() {
+        if (step === 0) form.querySelector('#temple').value = form.querySelector('#temple').value.trim();
+        const invalid = panes[step].querySelector('input:invalid');
+        if (invalid) {
+            status.textContent = step ? 'กรุณาเลือกคำตอบข้อนี้ก่อนกดถัดไป' : 'กรุณากรอกอายุและชื่อวัดให้ครบ';
+            invalid.reportValidity();
+            return;
+        }
+        if (step < panes.length - 1) showStep(step + 1);
+    }
+
+    previous.addEventListener('click', () => { if (step > 0) showStep(step - 1); });
+    next.addEventListener('click', forward);
+    form.addEventListener('submit', event => {
+        if (step < panes.length - 1) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            forward();
+            return;
+        }
+        const missing = panes.findIndex((pane, i) => i > 0 && !pane.querySelector('input:checked'));
+        if (missing > 0) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            showStep(missing);
+            return;
+        }
+        previous.disabled = true;
+        next.disabled = true;
+    }, true);
+    showStep(0, false);
 
     function stop() {
         const previous = active;

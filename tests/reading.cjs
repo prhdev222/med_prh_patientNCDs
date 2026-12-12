@@ -32,7 +32,7 @@ const puppeteer = require('puppeteer-core');
         assert.equal(await page.$eval('#assistant-launcher img', el => el.complete && el.naturalWidth > 0), true);
         assert.equal(await page.$eval('#site-assistant', el => el.hidden), true);
         await page.click('#assistant-launcher');
-        assert.equal(await page.$eval('.assistant-quiz-link', el => el.href), 'https://script.google.com/macros/s/AKfycbwLjQBE6KG8ATpHQQdIi1hLsUSoe6_Y5649EVE8hDlk_RpsErU9oONezkKMMUrzn6zxFg/exec');
+        assert.equal(await page.$eval('.assistant-quiz-link', el => el.href), 'https://ncd-prh-quiz.pages.dev/');
         assert.equal(await page.$eval('.assistant-quiz-link', el => el.target), '_blank');
         assert.equal(await page.$eval('.quiz-menu-link', el => el.href), await page.$eval('.assistant-quiz-link', el => el.href));
         assert.equal(await page.$eval('#assistant-question', el => el === document.activeElement), true);

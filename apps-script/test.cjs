@@ -125,12 +125,13 @@ if (process.argv.includes('--browser')) {
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(pathToFileURL(path.join(__dirname, 'preview.html')).href);
       assert.equal(await page.$$eval('#questions fieldset', els => els.length), 10);
-      await page.click('#submit');
+      await page.click('#quiz-next');
       assert.equal(await page.$eval('#quiz-form', el => el.checkValidity()), false);
       await page.type('#age', '0');
       await page.type('#temple', 'วัดทดสอบ');
       assert.equal(await page.$eval('#age', el => el.checkValidity()), false);
       await page.$eval('#age', el => { el.value = '45'; });
+      await page.click('#quiz-next');
       for (const width of [320, 375, 1280]) {
         await page.setViewport({ width, height: 800 });
         for (const theme of ['light', 'dark']) {
@@ -138,7 +139,10 @@ if (process.argv.includes('--browser')) {
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         }
       }
-      for (let i = 0; i < 10; i++) await page.click(`input[name="q${i}"][value="${questions[i].correct}"]`);
+      for (let i = 0; i < 10; i++) {
+        await page.click(`input[name="q${i}"][value="${questions[i].correct}"]`);
+        if (i < 9) await page.click('#quiz-next');
+      }
       // Simulate a connection failure followed by a retry with the same ID.
       await page.evaluate(() => {
         const run = google.script.run;

@@ -16,7 +16,7 @@ fs.writeFileSync(path.join(output, 'index.html'), html);
 for (const file of ['speech.js', 'quiz-voice.js']) fs.copyFileSync(path.join(root, 'assets/js', file), path.join(output, 'assets/js', file));
 const audio = path.join(root, 'assets/audio', quiz.version);
 const recordings = fs.readdirSync(audio).filter(file => file.endsWith('.mp3'));
-if (recordings.length !== 27) throw new Error('Expected 27 quiz recordings');
+if (recordings.length !== 28) throw new Error('Expected 28 quiz recordings');
 fs.cpSync(audio, path.join(output, 'assets/audio', quiz.version), { recursive: true });
 fs.copyFileSync(path.join(root, 'assets/audio/README.md'), path.join(output, 'assets/audio/README.md'));
 fs.writeFileSync(path.join(output, '_headers'), '/*\n  Permissions-Policy: microphone=(self)\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n');

@@ -18,6 +18,7 @@ with urllib.request.urlopen(request,timeout=300) as response:
 '''
 letters = ['กอ ไก่', 'ขอ ไข่', 'คอ ควาย', 'งอ งู']
 jobs = []
+jobs.append(('intro.mp3', 'กรอกอายุและชื่อวัด แล้วกดเริ่มทำแบบทดสอบ ฟังคำถามและเลือกคำตอบทีละข้อ หรือกดพูดตอบ แล้วพูดว่า ข้อ กอไก่ ข้อ ขอไข่ ข้อ คอควาย หรือข้อ งองู จากนั้นกดข้อถัดไป สามารถกดย้อนกลับเพื่อแก้คำตอบได้ เมื่อครบสิบข้อแล้วจึงกดส่งคำตอบและดูคะแนน'))
 for i, question in enumerate(quiz['questions'], 1):
     text = f"ข้อที่ {i} {question['question']} " + ' '.join(f"ตัวเลือก {letters[n]} {choice}." for n, choice in enumerate(question['choices']))
     jobs.append((f'q{i}.mp3', text.replace('NCDs', 'เอ็น ซี ดี').replace('BMI', 'บี เอ็ม ไอ').replace('โรคไตเรื้อรัง', 'โรค ไต เรื้อรัง')))
@@ -40,5 +41,5 @@ for name, text in jobs:
     manifest[name] = text
     print(f'{name}: {output.stat().st_size} bytes', flush=True)
 (destination / 'transcripts.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-assert len(manifest) == 27
-print('Generated and checked 27 quiz audio files.', flush=True)
+assert len(manifest) == 28
+print('Generated and checked 28 quiz audio files.', flush=True)
