@@ -165,7 +165,7 @@
     if (window.google && google.script && google.script.run) {
       google.script.run.withSuccessHandler(showResult).withFailureHandler(failed).submitQuiz(pending);
     } else {
-      fetch('https://script.google.com/macros/s/AKfycbxHYMlFwvAA_iowKblI3qukhm9xeFmwrlZpuWlh-6SXETMsLMXEiC3r2BbLIq2sdMXZBQ/exec', {
+      fetch('https://script.google.com/macros/s/AKfycbwLjQBE6KG8ATpHQQdIi1hLsUSoe6_Y5649EVE8hDlk_RpsErU9oONezkKMMUrzn6zxFg/exec', {
         method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(pending), credentials: 'omit',
       }).then(response => response.json()).then(data => {
         if (!data.ok) throw new Error('Save failed');

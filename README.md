@@ -49,7 +49,7 @@
 
 ## แบบทดสอบ Google Apps Script
 
-แบบทดสอบ NCDs 10 ข้อ พร้อมคะแนน เฉลย และบันทึกอายุ ชื่อวัด คำตอบลง Google Sheet รวมถึงแท็บสถิติสำหรับผู้ดูแล เปิดจาก **ถาม–ตอบ 10 ข้อ** ในเมนูหลัก (เมนู ☰ บนมือถือ) หรือ **ทำแบบทดสอบ 10 ข้อ** ในหน้าต่าง **ปุจฉาวิสัชนา** โดยใช้ [เว็บแอป Apps Script](https://script.google.com/macros/s/AKfycbxHYMlFwvAA_iowKblI3qukhm9xeFmwrlZpuWlh-6SXETMsLMXEiC3r2BbLIq2sdMXZBQ/exec) ดูโค้ดและวิธีติดตั้งใน [apps-script](apps-script/README.md)
+แบบทดสอบ NCDs 10 ข้อ พร้อมคะแนน เฉลย และบันทึกอายุ ชื่อวัด คำตอบลง Google Sheet รวมถึงแท็บสถิติสำหรับผู้ดูแล เปิดจาก **ถาม–ตอบ 10 ข้อ** ในเมนูหลัก (เมนู ☰ บนมือถือ) หรือ **ทำแบบทดสอบ 10 ข้อ** ในหน้าต่าง **ปุจฉาวิสัชนา** โดยใช้ [เว็บแอป Apps Script](https://script.google.com/macros/s/AKfycbwLjQBE6KG8ATpHQQdIi1hLsUSoe6_Y5649EVE8hDlk_RpsErU9oONezkKMMUrzn6zxFg/exec) ดูโค้ดและวิธีติดตั้งใน [apps-script](apps-script/README.md)
 
 หน้าแบบทดสอบเสียงแยกที่ [ncd-prh-quiz.pages.dev](https://ncd-prh-quiz.pages.dev/) ใช้คำถามและ Apps Script/Google Sheet เดิม ฟังคำถาม ตัวเลือก และคะแนนจากไฟล์เสียงที่สร้างบน MSI และพูดเลือก ก ข ค ง ผ่านไมโครโฟนของเบราว์เซอร์ได้ ระบบอ่านทวนตัวเลือกที่เลือกและไม่ส่งคำตอบอัตโนมัติ มีสำเนาที่ [quiz.html](quiz.html) สร้างไฟล์เผยแพร่ด้วย `node tools/build_quiz.cjs` และทดสอบด้วย `node tests/voice.cjs` หน้า Pages ไม่มีฐานข้อมูลหรือ API เก็บข้อมูล ผู้ตอบส่งข้อมูลตรงไป Apps Script
 
