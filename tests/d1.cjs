@@ -14,6 +14,7 @@ const root = path.resolve(__dirname, '..');
   sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0001_quiz.sql'), 'utf8'));
   sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0002_admin.sql'), 'utf8'));
   sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0003_admin_password.sql'), 'utf8'));
+  sqlite.exec(fs.readFileSync(path.join(root, 'cloudflare/migrations/0004_consent.sql'), 'utf8'));
   const db = {
     prepare(sql) {
       return { values: [], bind(...values) { this.values = values; return this; },
@@ -31,7 +32,7 @@ const root = path.resolve(__dirname, '..');
   };
   const env = { DB: db, ASSETS: { fetch: () => new Response('static') } };
   const count = () => sqlite.prepare('SELECT count(*) AS count FROM submissions').get().count;
-  const payload = { id: '12345678-1234-4123-8123-123456789abc', version: 'ncd-v2', age: 70, temple: ' วัดเทพลีลา ', answers: questions.map(q => q.correct), score: 0 };
+  const payload = { id: '12345678-1234-4123-8123-123456789abc', version: 'ncd-v2', consent: true, consentVersion: 'ncd-consent-v1', age: 70, temple: ' วัดเทพลีลา ', answers: questions.map(q => q.correct), score: 0 };
   const post = (value, origin = 'https://ncd-prh-quiz.pages.dev', bindings = env) => worker.fetch(new Request('https://ncd-prh-quiz.pages.dev/api/quiz', {
     method: 'POST', headers: { Origin: origin, 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(value),
   }), bindings);
@@ -47,8 +48,15 @@ const root = path.resolve(__dirname, '..');
   assert.equal(result.result.details.length, 10);
   assert.equal(count(), 1);
   assert.equal(sqlite.prepare('SELECT temple FROM submissions').get().temple, 'วัดเทพลีลา');
+  const consentRecord = sqlite.prepare('SELECT consent_version, consented_at FROM submissions').get();
+  assert.equal(consentRecord.consent_version, 'ncd-consent-v1');
+  assert.ok(Number.isFinite(Date.parse(consentRecord.consented_at)));
   assert.equal((await post(payload, 'https://prhdev222.github.io')).status, 200);
   assert.equal(count(), 1, 'A retry must not create a second submission');
+  assert.deepEqual(sqlite.prepare('SELECT consent_version, consented_at FROM submissions').get(), consentRecord, 'Retries must preserve the initial consent record');
+  for (const consent of [false, undefined, null, 'true', 1]) assert.equal((await post({ ...payload, id: crypto.randomUUID(), consent })).status, 400);
+  for (const consentVersion of [undefined, 'old-version']) assert.equal((await post({ ...payload, id: crypto.randomUUID(), consentVersion })).status, 409);
+  assert.equal(count(), 1, 'Missing or outdated consent must never create a record');
   assert.equal((await post({ ...payload, age: 71 })).status, 409);
   assert.equal((await post(payload, 'https://untrusted.example')).status, 403);
   const invalid = [null, {}, { ...payload, version: 'old' }, { ...payload, id: 'bad' }, ...[0, 121, '70', 3.5].map(age => ({ ...payload, age })), ...['', 'ว'.repeat(121), 'วัด\nทดสอบ'].map(temple => ({ ...payload, temple })), ...[[], Array(10), Array(10).fill(4), Array(10).fill('1')].map(answers => ({ ...payload, answers }))];
@@ -132,6 +140,8 @@ const root = path.resolve(__dirname, '..');
   assert.ok(csv.includes('"\'=HYPERLINK(""https://example.com"",""x"")"'), 'Neutralize spreadsheet formulas in exported names');
   assert.ok(csv.includes('"วัด ""ทดสอบ"", กรุงเทพ"'));
   assert.ok(csv.includes('"ข้อ 10"'));
+  assert.ok(csv.includes('"ความยินยอม"'));
+  assert.ok(csv.includes('ไม่มีข้อมูล (รายการเดิม)'), 'Historical rows must not be given consent retroactively');
   const tooMany = { ...adminEnv, DB: { ...db, prepare: sql => sql.startsWith('SELECT created_at,') ? ({ bind: () => ({ all: async () => ({ results: Array(10001).fill({}) }) }) }) : db.prepare(sql) } };
   assert.equal((await admin('', adminToken, '/api/admin/export', tooMany)).status, 413, 'Exports must not silently truncate');
   assert.equal((await admin('', adminToken, '/api/admin/report', { ADMIN_TOKEN: adminToken })).status, 503);

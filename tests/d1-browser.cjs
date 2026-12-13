@@ -27,6 +27,7 @@ const puppeteer = require('puppeteer-core');
     });
     await page.goto('http://localhost:8789/');
     await page.setViewport({ width: 375, height: 850 });
+    await page.click('#consent');
     await page.type('#age', '70');
     await page.type('#temple', 'วัดทดสอบในเครื่อง');
     await page.click('#quiz-next');

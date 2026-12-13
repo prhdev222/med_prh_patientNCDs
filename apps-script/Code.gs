@@ -1,4 +1,5 @@
 const QUIZ_VERSION = 'ncd-v2';
+const CONSENT_VERSION = 'ncd-consent-v1';
 const QUIZ = [
   { question: 'NCDs หมายถึงโรคกลุ่มใด?', choices: ['โรคติดเชื้อ', 'โรคไม่ติดต่อเรื้อรัง', 'โรคจากอุบัติเหตุ', 'โรคที่ติดต่อทางอากาศ'], correct: 1, explanation: 'หน้าแรกอธิบายว่า NCDs คือกลุ่มโรคไม่ติดต่อเรื้อรัง', section: 'home' },
   { question: 'ตามเนื้อหาในเว็บ ควรลดอาหารลักษณะใดเพื่อดูแลสุขภาพ?', choices: ['ผักหลากสี', 'ธัญพืชไม่ขัดสี', 'อาหารหวาน มัน เค็ม', 'อาหารครบ 5 หมู่'], correct: 2, explanation: 'หัวข้อการป้องกันแนะนำให้ลดหวาน มัน เค็ม และเพิ่มผักผลไม้กับธัญพืชไม่ขัดสี', section: 'prevention' },
@@ -14,7 +15,7 @@ const QUIZ = [
 
 function doGet() {
   const template = HtmlService.createTemplateFromFile('Index');
-  template.quizJson = JSON.stringify({ version: QUIZ_VERSION, questions: QUIZ.map(q => ({ question: q.question, choices: q.choices })) }).replace(/</g, '\\u003c');
+  template.quizJson = JSON.stringify({ version: QUIZ_VERSION, consentVersion: CONSENT_VERSION, questions: QUIZ.map(q => ({ question: q.question, choices: q.choices })) }).replace(/</g, '\\u003c');
   return template.evaluate().setTitle('แบบทดสอบ NCDs 10 ข้อ').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 

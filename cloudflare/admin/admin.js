@@ -69,11 +69,12 @@
         const answers = document.createElement('p');
         answers.textContent = JSON.parse(result.answers).map((answer, i) => `${i + 1}. ${'กขคง'[answer]}`).join(' · ');
         details.append(summary, answers);
-        return row([date.format(new Date(result.created_at)), result.age, result.temple, `${result.score} / ${result.total}`, result.level, details]);
+        const consent = result.consent_version && result.consented_at ? `ยินยอมแล้ว · ${date.format(new Date(result.consented_at))} · ${result.consent_version}` : 'ไม่มีข้อมูล (รายการเดิม)';
+        return row([date.format(new Date(result.created_at)), result.age, result.temple, `${result.score} / ${result.total}`, result.level, consent, details]);
       }));
       if (!data.rows.length) {
         const empty = row(['ยังไม่มีข้อมูลในช่วงวันที่นี้']);
-        empty.firstChild.colSpan = 6;
+        empty.firstChild.colSpan = 7;
         get('rows').append(empty);
       }
       get('range').textContent = filter.from || filter.to ? `ช่วงวันที่ ${filter.from || 'เริ่มเก็บข้อมูล'} ถึง ${filter.to || 'ล่าสุด'} ตามเวลาประเทศไทย` : 'แสดงข้อมูลทั้งหมด';

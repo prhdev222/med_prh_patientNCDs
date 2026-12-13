@@ -96,7 +96,7 @@ async function handleAdmin(request, env) {
   if (from) { conditions.push('created_at >= ?'); values.push(new Date(from + 'T00:00:00+07:00').toISOString()); }
   if (to) { conditions.push('created_at < ?'); values.push(new Date(Date.parse(to + 'T00:00:00+07:00') + 86400000).toISOString()); }
   const where = conditions.length ? ' WHERE ' + conditions.join(' AND ') : '';
-  const columns = 'created_at, age, temple, score, total, level, answers';
+  const columns = 'created_at, age, temple, score, total, level, answers, consent_version, consented_at';
   try {
     if (url.pathname === '/api/admin/export') {
       const result = await env.DB.prepare(`SELECT ${columns} FROM submissions${where} ORDER BY created_at DESC, id DESC LIMIT 10001`).bind(...values).all();
@@ -106,10 +106,10 @@ async function handleAdmin(request, env) {
         if (/^[\s\uFEFF]*[=+\-@]/.test(text)) text = "'" + text;
         return '"' + text.replaceAll('"', '""') + '"';
       };
-      const rows = [['วันเวลา (ประเทศไทย)', 'อายุ (ปี)', 'ชื่อวัด', 'คะแนน', 'คะแนนเต็ม', 'ระดับผลคะแนน', ...Array.from({ length: 10 }, (_, i) => `ข้อ ${i + 1}`)]];
+      const thaiTime = value => value ? new Date(Date.parse(value) + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ') : '';
+      const rows = [['วันเวลา (ประเทศไทย)', 'อายุ (ปี)', 'ชื่อวัด', 'คะแนน', 'คะแนนเต็ม', 'ระดับผลคะแนน', 'ความยินยอม', 'รุ่นข้อความยินยอม', 'เวลาบันทึกความยินยอม (ประเทศไทย)', ...Array.from({ length: 10 }, (_, i) => `ข้อ ${i + 1}`)]];
       for (const row of result.results) {
-        const thaiTime = new Date(Date.parse(row.created_at) + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
-        rows.push([thaiTime, row.age, row.temple, row.score, row.total, row.level, ...JSON.parse(row.answers).map(answer => 'กขคง'[answer])]);
+        rows.push([thaiTime(row.created_at), row.age, row.temple, row.score, row.total, row.level, row.consent_version && row.consented_at ? 'ยินยอมแล้ว' : 'ไม่มีข้อมูล (รายการเดิม)', row.consent_version, thaiTime(row.consented_at), ...JSON.parse(row.answers).map(answer => 'กขคง'[answer])]);
       }
       return new Response('\uFEFF' + rows.map(row => row.map(cell).join(',')).join('\r\n'), { headers: {
         ...headers, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="ncd-results.csv"',

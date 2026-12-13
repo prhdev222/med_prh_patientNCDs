@@ -12,7 +12,7 @@ const token = 'local-admin-token-for-development-only-12345678';
   // Local fixtures only; never submit these records to the public website.
   for (const temple of ['<img src=x onerror="window.__xss=true">วัดทดสอบ', '=SUM(1,1)']) {
     const response = await fetch('http://localhost:8789/api/quiz', {
-      method: 'POST', body: JSON.stringify({ id: crypto.randomUUID(), version: 'ncd-v2', age: 70, temple, answers }),
+      method: 'POST', body: JSON.stringify({ id: crypto.randomUUID(), version: 'ncd-v2', consent: true, consentVersion: 'ncd-consent-v1', age: 70, temple, answers }),
     });
     assert.equal((await response.json()).ok, true);
   }
@@ -40,6 +40,7 @@ const token = 'local-admin-token-for-development-only-12345678';
     await page.waitForSelector('#dashboard:not([hidden])');
     assert.equal(await page.$eval('#password', e => e.value), '');
     assert.match(await page.$eval('#rows', e => e.textContent), /<img src=x/);
+    assert.match(await page.$eval('#rows', e => e.textContent), /ยินยอมแล้ว/);
     assert.equal(await page.$('#rows img'), null, 'Treat temple names as plain text');
     assert.equal(await page.evaluate(() => window.__xss), undefined);
     assert.equal(await page.evaluate(value => [...Object.values(localStorage), ...Object.values(sessionStorage)].includes(value), token), false);

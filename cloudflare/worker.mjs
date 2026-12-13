@@ -46,6 +46,8 @@ export default {
       payload = JSON.parse(new TextDecoder().decode(bytes));
     } catch (_) { return reply({ ok: false, error: 'รูปแบบข้อมูลไม่ถูกต้อง กรุณาเปิดแบบทดสอบใหม่' }, 400); }
     if (payload?.version !== QUIZ_VERSION) return reply({ ok: false, error: 'แบบทดสอบมีการอัปเดต กรุณาเปิดหน้าแบบทดสอบใหม่' }, 409);
+    if (payload.consent !== true) return reply({ ok: false, error: 'กรุณาอ่านและติ๊กยินยอมให้เก็บข้อมูลก่อนเริ่มแบบทดสอบ' }, 400);
+    if (payload.consentVersion !== CONSENT_VERSION) return reply({ ok: false, error: 'ข้อความความยินยอมมีการอัปเดต กรุณาเปิดหน้าแบบทดสอบใหม่' }, 409);
     let temple;
     try { temple = validate_(payload); }
     catch (_) { return reply({ ok: false, error: 'กรุณาตรวจอายุ 1–120 ปี ชื่อวัด และคำตอบให้ครบทั้ง 10 ข้อ' }, 400); }
@@ -53,14 +55,14 @@ export default {
     const answers = JSON.stringify(payload.answers);
     try {
       const [, saved] = await env.DB.batch([
-        env.DB.prepare(`INSERT INTO submissions (id, version, age, temple, answers, score, total, level)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`)
-          .bind(payload.id, payload.version, payload.age, temple, answers, result.score, result.total, result.level),
-        env.DB.prepare('SELECT version, age, temple, answers FROM submissions WHERE id = ?').bind(payload.id),
+        env.DB.prepare(`INSERT INTO submissions (id, version, age, temple, answers, score, total, level, consent_version, consented_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`)
+          .bind(payload.id, payload.version, payload.age, temple, answers, result.score, result.total, result.level, CONSENT_VERSION, new Date().toISOString()),
+        env.DB.prepare('SELECT version, age, temple, answers, consent_version FROM submissions WHERE id = ?').bind(payload.id),
       ]);
       const row = saved.results[0];
       if (!row) throw new Error('Write not confirmed');
-      if (row.version !== payload.version || row.age !== payload.age || row.temple !== temple || row.answers !== answers) {
+      if (row.version !== payload.version || row.age !== payload.age || row.temple !== temple || row.answers !== answers || row.consent_version !== payload.consentVersion) {
         return reply({ ok: false, error: 'รหัสการส่งนี้ถูกใช้แล้ว กรุณาเริ่มแบบทดสอบใหม่' }, 409);
       }
       return reply({ ok: true, result });

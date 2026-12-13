@@ -28,6 +28,17 @@
         button.setAttribute('aria-controls', field);
         form.querySelector(`#${field}`).after(button);
     }
+    const consent = form.querySelector('#consent');
+    const personalFields = form.querySelector('#personal-fields');
+    function updateConsent() {
+        if (!consent || !personalFields) return;
+        const accepted = consent.checked;
+        personalFields.hidden = !accepted;
+        personalFields.querySelectorAll('input').forEach(input => { input.disabled = !accepted; if (!accepted) input.value = ''; });
+        personalFields.querySelectorAll('[data-voice-field]').forEach(button => { button.disabled = !accepted || !Recognition || !allowed; });
+        next.disabled = !accepted;
+        document.dispatchEvent(new Event('ncd:stop-speech'));
+    }
     const panes = [form.querySelector('.participant'), ...form.querySelectorAll('#questions > fieldset')];
     const submit = form.querySelector('[type="submit"]');
     const progress = document.createElement('p');
@@ -47,7 +58,7 @@
     form.prepend(progress);
     form.append(navigation);
     const introduction = document.createElement('p');
-    introduction.textContent = 'กรอกอายุและชื่อวัด แล้วกดเริ่มทำแบบทดสอบ ตอบทีละข้อและกดถัดไป ข้อสุดท้ายจึงกดส่งคำตอบ';
+    introduction.textContent = consent ? 'อ่านความยินยอมและติ๊กยินยอมก่อนกรอกอายุและชื่อวัด แล้วกดเริ่มทำแบบทดสอบ ตอบทีละข้อและกดถัดไป ข้อสุดท้ายจึงกดส่งคำตอบ' : 'กรอกอายุและชื่อวัด แล้วกดเริ่มทำแบบทดสอบ ตอบทีละข้อและกดถัดไป ข้อสุดท้ายจึงกดส่งคำตอบ';
     introduction.dataset.audioSrc = form.dataset.audioBase + 'intro.mp3';
     panes[0].querySelector('legend').after(introduction);
     panes[0].id = 'quiz-participant';
@@ -60,7 +71,7 @@
             pane.hidden = i !== step;
             pane.querySelectorAll('input').forEach(input => { input.required = i === step; });
         });
-        progress.textContent = step ? `ข้อ ${step} จาก ${panes.length - 1}` : 'ก่อนเริ่ม: กรอกอายุและชื่อวัด';
+        progress.textContent = step ? `ข้อ ${step} จาก ${panes.length - 1}` : consent ? 'ก่อนเริ่ม: อ่านความยินยอมและกรอกข้อมูล' : 'ก่อนเริ่ม: กรอกอายุและชื่อวัด';
         previous.hidden = step === 0;
         next.hidden = step === panes.length - 1;
         next.textContent = step === 0 ? 'เริ่มทำแบบทดสอบ →' : 'ข้อถัดไป →';
@@ -106,6 +117,11 @@
         next.disabled = true;
     }, true);
     showStep(0, false);
+    if (consent) {
+        consent.checked = false;
+        consent.addEventListener('change', updateConsent);
+        updateConsent();
+    }
 
     function stop() {
         const previous = active;
@@ -187,7 +203,7 @@
             const radio = form.querySelector(`input[name="q${button.dataset.voiceAnswer}"][value="${answer}"]`);
             if (!radio || radio.disabled) return;
             radio.checked = true;
-            radio.dispatchEvent(new Event('change', { bubbles: true }));
+            radio.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: { voiceAnswer: true } }));
         };
         recognition.onerror = () => {
             if (active !== recognition) return;
@@ -214,7 +230,8 @@
         if (radio.type !== 'radio' || !radio.closest('#questions')) return;
         stop();
         status.textContent = `เลือกข้อ ${letters[Number(radio.value)]} สำหรับคำถามที่ ${Number(radio.name.slice(1)) + 1} แล้ว ยังไม่ได้ส่งแบบทดสอบ`;
-        speak(status.textContent, `answer-${radio.value}.mp3`);
+        if (event.detail?.voiceAnswer) speak(status.textContent, `answer-${radio.value}.mp3`);
+        else document.dispatchEvent(new Event('ncd:stop-speech'));
     });
     document.addEventListener('ncd:stop-speech', stop);
     document.addEventListener('click', event => { if (event.target.closest('[data-read-target]')) stop(); });

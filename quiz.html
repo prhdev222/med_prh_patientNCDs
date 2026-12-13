@@ -18,6 +18,8 @@
     input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; margin-top: 5px; accent-color: #b65e13; }
     .participant label { display: block; padding-inline: 0; }
     .participant input { width: 100%; min-height: 44px; padding: 10px; border: 1px solid light-dark(#b6bfc9, #6c7c91); border-radius: 8px; background: light-dark(#fff, #202c3c); color: inherit; font: inherit; }
+    .participant .consent-choice { display: flex; align-items: start; gap: 12px; padding-block: 14px; }
+    .participant input[type="checkbox"] { width: 24px; height: 24px; min-height: 24px; flex-shrink: 0; margin-top: 4px; padding: 0; accent-color: #b65e13; }
     button { min-height: 48px; padding: 10px 20px; border: 0; border-radius: 10px; background: #a64c08; color: white; font: inherit; cursor: pointer; }
     button:disabled { opacity: .6; cursor: wait; }
     fieldset > button { margin: 4px 4px 8px 0; }
@@ -49,14 +51,24 @@
     <summary>เกณฑ์แปลผลคะแนนความรู้</summary>
     <p>9–10 คะแนน: ดีเยี่ยม · 7–8 คะแนน: ดี · 5–6 คะแนน: พอใช้ · 0–4 คะแนน: ควรทบทวน</p>
   </details>
-  <p id="storage-note">เมื่อกดส่ง ระบบจะบันทึกวันเวลา อายุ ชื่อวัด คำตอบ และคะแนนลง ฐานข้อมูล Cloudflare D1 ของโครงการ เพื่อสรุปผลการเรียนรู้ โดยไม่เก็บชื่อบุคคลหรืออีเมล คนเดิมทำซ้ำจะนับเป็นการส่งอีกครั้ง</p>
   <form id="quiz-form">
     <fieldset class="participant">
       <legend>ข้อมูลผู้ทำแบบทดสอบ</legend>
-      <label for="age">อายุ (ปี)</label>
-      <input type="number" id="age" name="age" min="1" max="120" step="1" inputmode="numeric" required>
-      <label for="temple">ชื่อวัดที่สังกัด</label>
-      <input type="text" id="temple" name="temple" maxlength="120" placeholder="เช่น วัดเทพลีลา" required>
+      <div id="consent-notice">
+        <h2>ความยินยอมในการเก็บและใช้ข้อมูล</h2>
+        <p id="storage-note">เมื่อกดส่ง ระบบจะบันทึกวันเวลา อายุ ชื่อวัด คำตอบ และคะแนนลง ฐานข้อมูล Cloudflare D1 ของโครงการ เพื่อสรุปผลการเรียนรู้และสถิติของโครงการ โดยไม่เก็บชื่อบุคคลหรืออีเมล คนเดิมทำซ้ำจะนับเป็นการส่งอีกครั้ง</p>
+        <p>ข้อมูลรายบุคคลเปิดดูได้เฉพาะผู้ดูแลโครงการ หากไม่ยินยอม สามารถ <a href="https://prhdev222.github.io/med_prh_patientNCDs/">กลับไปอ่านความรู้</a> โดยไม่ส่งแบบทดสอบ</p>
+      </div>
+      <label class="consent-choice" for="consent">
+        <input type="checkbox" id="consent" name="consent" required aria-describedby="storage-note">
+        <span>ข้าพเจ้าได้อ่านและยินยอมให้เก็บและใช้ข้อมูลตามวัตถุประสงค์ข้างต้น</span>
+      </label>
+      <div id="personal-fields" hidden>
+        <label for="age">อายุ (ปี)</label>
+        <input type="number" id="age" name="age" min="1" max="120" step="1" inputmode="numeric" required disabled>
+        <label for="temple">ชื่อวัดที่สังกัด</label>
+        <input type="text" id="temple" name="temple" maxlength="120" placeholder="เช่น วัดเทพลีลา" required disabled>
+      </div>
     </fieldset>
     <div id="questions"></div>
     <button type="submit" id="submit">ส่งคำตอบและดูคะแนน</button>
@@ -67,7 +79,7 @@
   <p>เสียงอ่านสังเคราะห์ด้วย <a href="https://huggingface.co/JTS-AI/OpenJaiTTS-v1.0">OpenJaiTTS โดย JTS-AI</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p>
 </main>
 <script>
-  const quiz = {"version":"ncd-v2","questions":[{"question":"NCDs หมายถึงโรคกลุ่มใด?","choices":["โรคติดเชื้อ","โรคไม่ติดต่อเรื้อรัง","โรคจากอุบัติเหตุ","โรคที่ติดต่อทางอากาศ"]},{"question":"ตามเนื้อหาในเว็บ ควรลดอาหารลักษณะใดเพื่อดูแลสุขภาพ?","choices":["ผักหลากสี","ธัญพืชไม่ขัดสี","อาหารหวาน มัน เค็ม","อาหารครบ 5 หมู่"]},{"question":"ผู้ที่เป็นเบาหวานควรเลือกกินผลไม้แบบใดมากที่สุด?","choices":["น้ำผลไม้เติมน้ำตาล","ผลไม้เชื่อม","ผลไม้กระป๋องในน้ำเชื่อม","ผลไม้สดเป็นชิ้น ไม่เติมน้ำตาล ในปริมาณที่เหมาะสม"]},{"question":"ผู้ชายไทยวัยผู้ใหญ่ที่มีรอบเอวตั้งแต่กี่เซนติเมตรขึ้นไป เข้าเกณฑ์อ้วนลงพุง?","choices":["90 เซนติเมตร","75 เซนติเมตร","80 เซนติเมตร","85 เซนติเมตร"]},{"question":"ผู้ป่วยเบาหวานจำเป็นต้องมีอาการชัดเจนทุกรายหรือไม่?","choices":["ต้องมีอาการทุกราย","ไม่จำเป็น บางรายไม่มีอาการแต่ตรวจเลือดพบ","ไม่ต้องตรวจเลือดหากไม่มีอาการ","ดูจากรูปร่างอย่างเดียวได้"]},{"question":"ตามเนื้อหาในเว็บ การตรวจใดช่วยให้ทราบว่าไขมันในเลือดสูง?","choices":["วัดส่วนสูง","ชั่งน้ำหนักอย่างเดียว","ตรวจเลือด","วัดอุณหภูมิ"]},{"question":"ผู้ที่มีความดันโลหิตสูงจำเป็นต้องมีอาการผิดปกติเสมอหรือไม่?","choices":["ต้องปวดศีรษะเสมอ","ถ้าไม่มีอาการ แสดงว่าความดันปกติ","ต้องมีเลือดกำเดาไหลเสมอ","ไม่จำเป็น ผู้ป่วยจำนวนมากไม่มีอาการ จึงต้องวัดความดัน"]},{"question":"เว็บแนะนำกิจกรรมทางกายระดับปานกลางอย่างน้อยกี่นาทีต่อสัปดาห์?","choices":["150 นาที","15 นาที","30 นาที","60 นาที"]},{"question":"หากควบคุมความดัน เบาหวาน และไขมันในเลือดไม่ได้ เช่น หยุดยาที่แพทย์สั่งเอง จะเพิ่มความเสี่ยงต่อโรคใด?","choices":["ไข้หวัดและไข้หวัดใหญ่","โรคหัวใจขาดเลือด โรคหลอดเลือดสมอง และโรคไตเรื้อรัง","โรคภูมิแพ้และลมพิษ","กระดูกหักจากอุบัติเหตุ"]},{"question":"กิจกรรมใดเป็นตัวอย่างการบริหารร่างกายที่เหมาะสมกับสมณเพศในเว็บ?","choices":["นั่งนิ่งตลอดวัน","อดนอนเพื่อทำกิจกรรม","เดินจงกรม","งดกิจวัตรทุกชนิด"]}]};
+  const quiz = {"version":"ncd-v2","consentVersion":"ncd-consent-v1","questions":[{"question":"NCDs หมายถึงโรคกลุ่มใด?","choices":["โรคติดเชื้อ","โรคไม่ติดต่อเรื้อรัง","โรคจากอุบัติเหตุ","โรคที่ติดต่อทางอากาศ"]},{"question":"ตามเนื้อหาในเว็บ ควรลดอาหารลักษณะใดเพื่อดูแลสุขภาพ?","choices":["ผักหลากสี","ธัญพืชไม่ขัดสี","อาหารหวาน มัน เค็ม","อาหารครบ 5 หมู่"]},{"question":"ผู้ที่เป็นเบาหวานควรเลือกกินผลไม้แบบใดมากที่สุด?","choices":["น้ำผลไม้เติมน้ำตาล","ผลไม้เชื่อม","ผลไม้กระป๋องในน้ำเชื่อม","ผลไม้สดเป็นชิ้น ไม่เติมน้ำตาล ในปริมาณที่เหมาะสม"]},{"question":"ผู้ชายไทยวัยผู้ใหญ่ที่มีรอบเอวตั้งแต่กี่เซนติเมตรขึ้นไป เข้าเกณฑ์อ้วนลงพุง?","choices":["90 เซนติเมตร","75 เซนติเมตร","80 เซนติเมตร","85 เซนติเมตร"]},{"question":"ผู้ป่วยเบาหวานจำเป็นต้องมีอาการชัดเจนทุกรายหรือไม่?","choices":["ต้องมีอาการทุกราย","ไม่จำเป็น บางรายไม่มีอาการแต่ตรวจเลือดพบ","ไม่ต้องตรวจเลือดหากไม่มีอาการ","ดูจากรูปร่างอย่างเดียวได้"]},{"question":"ตามเนื้อหาในเว็บ การตรวจใดช่วยให้ทราบว่าไขมันในเลือดสูง?","choices":["วัดส่วนสูง","ชั่งน้ำหนักอย่างเดียว","ตรวจเลือด","วัดอุณหภูมิ"]},{"question":"ผู้ที่มีความดันโลหิตสูงจำเป็นต้องมีอาการผิดปกติเสมอหรือไม่?","choices":["ต้องปวดศีรษะเสมอ","ถ้าไม่มีอาการ แสดงว่าความดันปกติ","ต้องมีเลือดกำเดาไหลเสมอ","ไม่จำเป็น ผู้ป่วยจำนวนมากไม่มีอาการ จึงต้องวัดความดัน"]},{"question":"เว็บแนะนำกิจกรรมทางกายระดับปานกลางอย่างน้อยกี่นาทีต่อสัปดาห์?","choices":["150 นาที","15 นาที","30 นาที","60 นาที"]},{"question":"หากควบคุมความดัน เบาหวาน และไขมันในเลือดไม่ได้ เช่น หยุดยาที่แพทย์สั่งเอง จะเพิ่มความเสี่ยงต่อโรคใด?","choices":["ไข้หวัดและไข้หวัดใหญ่","โรคหัวใจขาดเลือด โรคหลอดเลือดสมอง และโรคไตเรื้อรัง","โรคภูมิแพ้และลมพิษ","กระดูกหักจากอุบัติเหตุ"]},{"question":"กิจกรรมใดเป็นตัวอย่างการบริหารร่างกายที่เหมาะสมกับสมณเพศในเว็บ?","choices":["นั่งนิ่งตลอดวัน","อดนอนเพื่อทำกิจกรรม","เดินจงกรม","งดกิจวัตรทุกชนิด"]}]};
   const form = document.getElementById('quiz-form');
   const submit = document.getElementById('submit');
   const status = document.getElementById('status');
@@ -137,10 +149,14 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (submit.disabled) return;
+    if (!document.getElementById('consent').checked) {
+      status.textContent = 'กรุณาอ่านและติ๊กยินยอมให้เก็บข้อมูลก่อนเริ่มแบบทดสอบ';
+      return;
+    }
     document.dispatchEvent(new Event('ncd:stop-speech'));
     if (!pending) {
       const values = new FormData(form);
-      pending = { version: quiz.version, id: crypto.randomUUID(), age: Number(values.get('age')), temple: values.get('temple').trim(), answers: quiz.questions.map((_, i) => Number(values.get(`q${i}`))) };
+      pending = { version: quiz.version, consent: true, consentVersion: quiz.consentVersion, id: crypto.randomUUID(), age: Number(values.get('age')), temple: values.get('temple').trim(), answers: quiz.questions.map((_, i) => Number(values.get(`q${i}`))) };
       if (!pending.temple) {
         pending = null;
         status.textContent = 'กรุณากรอกชื่อวัด';

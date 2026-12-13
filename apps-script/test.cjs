@@ -125,6 +125,7 @@ if (process.argv.includes('--browser')) {
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(pathToFileURL(path.join(__dirname, 'preview.html')).href);
       assert.equal(await page.$$eval('#questions fieldset', els => els.length), 10);
+      await page.click('#consent');
       await page.click('#quiz-next');
       assert.equal(await page.$eval('#quiz-form', el => el.checkValidity()), false);
       await page.type('#age', '0');
