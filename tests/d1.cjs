@@ -89,7 +89,7 @@ const root = path.resolve(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'quiz.html'), 'utf8');
   assert.ok(!html.includes('script.google.com'));
   assert.ok(!html.includes('"correct":'));
-  assert.ok(html.includes('Cloudflare D1'));
+  assert.ok(html.includes('ฐานข้อมูลของโครงการ'));
   const adminToken = 'local-admin-token-for-development-only-12345678';
   const adminEnv = { ...env, ADMIN_TOKEN: adminToken };
   const admin = (query = '', token = adminToken, pathname = '/api/admin/report', bindings = adminEnv, extra = {}) => worker.fetch(new Request('https://ncd-prh-quiz.pages.dev' + pathname + query, {
